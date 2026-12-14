@@ -1,473 +1,577 @@
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import {
+  motion as Motion,
+  AnimatePresence,
+  useMotionValue,
+  useSpring,
+  useScroll,
+  useTransform,
+  useReducedMotion,
+} from 'framer-motion'
+import { Minimize2, Maximize2, Terminal, ArrowUpRight, Download, Pause, Play } from 'lucide-react'
+import { GitHubIcon, LinkedInIcon } from './BrandIcons'
 import './Hero.css'
-import { useTilt } from '../hooks/useTilt'
 
-/* ─── Typing hook ─────────────────────────────────────────────────────── */
-function useTyping(words) {
-  const ref = useRef(null)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    let wi = 0, ci = 0, del = false, tid
-    function tick() {
-      const w = words[wi]
-      el.textContent = del ? w.slice(0, ci - 1) : w.slice(0, ci + 1)
-      del ? ci-- : ci++
-      let speed = del ? 45 : 140
-      if (!del && ci === w.length) { del = true; speed = 2200 }
-      if (del && ci === 0) { del = false; wi = (wi + 1) % words.length; speed = 500 }
-      tid = setTimeout(tick, speed)
-    }
-    tick()
-    return () => clearTimeout(tid)
-  }, [words])
-  return ref
-}
+const EASE_OUT = [0.22, 1, 0.36, 1]
 
-const WORDS = ['AI/ML Engineer', 'Deep Learning Dev', 'Computer Vision', 'Problem Solver']
+/* ─── Verified Typewriter Roles & Timing ──────────────────────────────── */
+const HERO_ROLES = [
+  'AI/ML & Full-Stack Developer',
+  'AI/ML Student',
+  'Full-Stack Developer',
+  'Machine Learning Enthusiast',
+  'Computer Vision Enthusiast',
+  'Problem Solver',
+]
 
-/* ─── Terminal commands ───────────────────────────────────────────────── */
-const COMMANDS = {
+const LONGEST_ROLE = HERO_ROLES.reduce((a, b) => (b.length > a.length ? b : a), '')
+const TYPE_START_DELAY_MS = 450
+const TYPE_SPEED_MS = 75
+const DELETE_SPEED_MS = 35
+const COMPLETE_PAUSE_MS = 2000
+const BETWEEN_ROLES_MS = 350
+
+/* ─── Verified Terminal Commands & Responses ───────────────────────────── */
+const PROFILE_ROWS = [
+  { key: 'education', val: 'B.Tech CSE (AI & ML)' },
+  { key: 'location', val: 'Kolkata, India' },
+  { key: 'building', val: 'Upasthiti' },
+  { key: 'focus', val: 'Applied Machine Learning' },
+  { key: 'status', val: 'Open to Internships' },
+]
+
+const COMMAND_HANDLERS = {
   help: () => [
-    '──────────────────────────────────────',
-    '       SHIVAM OS • COMMAND HUB        ',
-    '──────────────────────────────────────',
-    '',
-    'init       → Initialize developer profile',
-    'Projects   → Explore featured builds',
-    'Stack      → View technical arsenal',
-    'timeline   → Career progression',
-    'status     → Current focus & availability',
-    'live       → Active development logs',
-    'connect    → Communication channels',
-    'github     → Open GitHub profile',
-    'resume     → Download resume',
-    'clear      → Reset terminal',
-    'exit       → Shutdown interface',
-    '',
-    'Easter Egg: try "matrix" or "coffee"',
+    'Commands: whoami · projects · upasthiti · skills · education · scholar · github · resume · contact · clear',
   ],
-  init: () => [
-    '  Initializing developer identity...',
-    '',
-    '  {',
-    '    "name": "Shivam Sharma",',
-    '    "role": "AI/ML Engineer",',
-    '    "university": "Techno Main Salt Lake",',
-    '    "specialization": [',
-    '      "Deep Learning",',
-    '      "Computer Vision",',
-    '      "Creative Frontend Systems"',
-    '    ],',
-    '    "location": "Kolkata, India",',
-    '    "status": "Open to opportunities"',
-    '  }',
+  whoami: () => [
+    'Shivam Sharma — AI/ML & Full-Stack Developer',
+    'Third-year B.Tech CSE (AI & ML) student at Techno Main Salt Lake, Kolkata.',
+    'Building full-stack web apps and exploring ML, computer vision, and RAG systems.',
   ],
   projects: () => [
-    '  LOADING MISSION ARCHIVES...',
-    '',
-    '  [PROJECT_01]',
-    '  Upasthiti',
-    '  → Smart attendance intelligence platform',
-    '',
-    '  [PROJECT_02]',
-    '  Dermaware',
-    '  → AI-powered skincare ecosystem',
-    '',
-    '  [PROJECT_03]',
-    '  VisionOS',
-    '  → Personal life management OS',
-    '',
-    '  [PROJECT_04]',
-    '  AI/ML Projects',
-    '  → Neural network research & implementation',
-    '',
-    '  [PROJECT_05]',
-    '  Full-stack systems',
-    '  → Robust production-ready applications',
+    '01  E-Commerce Website  · React, JavaScript, CSS, Vercel',
+    '02  Juntoz              · React, Next.js, Tailwind CSS, Framer Motion',
+    '03  Upasthiti           · React, Node.js, FastAPI, PostgreSQL, Gemini RAG',
+    '04  Lift & Fit          · React, Tailwind CSS, Framer Motion',
   ],
-  stack: () => [
-    '  ACCESSING TECHNICAL ARSENAL...',
-    '',
-    '  AI/ML    :: PyTorch, OpenCV, TensorFlow, Scikit-learn',
-    '  Frontend :: React.js, Next.js, Framer Motion, Three.js',
-    '  Backend  :: Node.js, Python/Flask, Docker, C++',
-    '  DB       :: MongoDB, Firebase, PostgreSQL',
-    '  Tools    :: Git, Linux, AWS, Vercel',
+  upasthiti: () => [
+    'Upasthiti — Full-Stack Institutional Attendance & Academic Operations Platform',
+    'Features live QR check-ins, role-based portals, and an academic copilot',
+    'powered by Gemini, FastAPI, PostgreSQL, and FAISS-BM25 hybrid RAG.',
   ],
-  timeline: () => [
-    '  2023 → Started development journey',
-    '  2024 → Built AI & ML systems',
-    '  2025 → Developed production-ready platforms',
-    '  2026 → Engineering intelligent experiences',
+  skills: () => [
+    'Languages  Python, TypeScript, JavaScript, C++, C, SQL',
+    'Frontend   React, Next.js, Tailwind CSS, CSS3, Framer Motion',
+    'Backend    Node.js, FastAPI, PostgreSQL, Firebase, MongoDB',
+    'AI / ML    NumPy, Pandas, Scikit-learn, PyTorch, TensorFlow, OpenCV, LangChain',
   ],
-  status: () => [
-    '  STATUS : ONLINE',
-    '',
-    '  Current Focus:',
-    '  → AI Engineering',
-    '  → Intelligent UI Systems',
-    '  → Full Stack Development',
-    '',
-    '  Availability:',
-    '  🟢 Open for internships & collaborations',
+  education: () => [
+    'B.Tech in Computer Science & Engineering (AI & ML)',
+    'Techno Main Salt Lake, Kolkata · 2024 – Present',
   ],
-  live: () => [
-    '  LIVE DEVELOPMENT LOGS',
-    '',
-    '  → AI-powered portfolio OS',
-    '  → Smart productivity systems',
-    '  → Experimental frontend experiences',
+  scholar: () => [
+    "AWS AI & ML Scholars 2026 — Top 4,500 Globally (out of 100,000 learners)",
+    'Recipient of a fully funded Udacity Nanodegree scholarship.',
   ],
-  connect: () => [
-    '  Establishing secure communication channel...',
-    '',
-    '  Email     → shivam17sharma2004@gmail.com',
-    '  GitHub    → github.com/shivamsharma0906',
-    '  LinkedIn  → linkedin.com/in/shivam-sharma0906/',
+  contact: () => [
+    'Email      shivam17sharma2004@gmail.com',
+    'GitHub     github.com/shivamsharma0906',
+    'LinkedIn   linkedin.com/in/shivam-sharma0906',
   ],
-  github: () => [
-    '  Connecting to GitHub servers...',
-    '  Accessing @shivamsharma0906 repositories...',
-    '  Redirecting to profile...',
+  hi: () => [
+    'Welcome! Try: "whoami", "upasthiti", "projects", "skills", "scholar", or "help".',
   ],
-  resume: () => [
-    '  [10%] Accessing secure vault...',
-    '  [45%] Bypassing firewall...',
-    '  [80%] Decrypting resume.pdf...',
-    '  [100%] Access Granted.',
-    '  Opening resume...',
-  ],
-  clear: () => '__CLEAR__',
-  exit: () => '__EXIT__',
-  matrix: () => [
-    '  Wake up, Neo...',
-    '  The Matrix has you...',
-    '  Follow the white rabbit.',
-    '  Knock, knock, Neo.',
-  ],
-  coffee: () => [
-    '  ☕ ERROR: OUT OF CAFFEINE.',
-    '  Please refill reservoir and try again.',
-  ]
 }
 
-/* ─── Interactive Terminal ────────────────────────────────────────────── */
-function InteractiveTerminal({ tiltRef, active, setActive }) {
-  const [lines, setLines]     = useState([])         // { type: 'in'|'out', text: string }[]
-  const [input, setInput]     = useState('')
-  const [cmdHist, setCmdHist] = useState([])
-  const [histIdx, setHistIdx] = useState(-1)
-  const bodyRef   = useRef(null)
-  const inputRef  = useRef(null)
+/* Aliases preserved cleanly */
+COMMAND_HANDLERS.stack = COMMAND_HANDLERS.skills
+COMMAND_HANDLERS.project = COMMAND_HANDLERS.projects
+COMMAND_HANDLERS.edu = COMMAND_HANDLERS.education
+COMMAND_HANDLERS.aws = COMMAND_HANDLERS.scholar
+COMMAND_HANDLERS.hello = COMMAND_HANDLERS.hi
+COMMAND_HANDLERS.hey = COMMAND_HANDLERS.hi
 
-  // Auto-focus input when terminal becomes active
-  useEffect(() => {
-    if (active) {
-      inputRef.current?.focus()
-    }
-  }, [active])
+const ALL_COMMAND_NAMES = [
+  'help',
+  'whoami',
+  'projects',
+  'upasthiti',
+  'skills',
+  'education',
+  'github',
+  'resume',
+  'contact',
+  'scholar',
+  'clear',
+  'stack',
+]
 
-  // Scroll to bottom on every new line or active toggle
-  useEffect(() => {
-    if (bodyRef.current) {
-      bodyRef.current.scrollTop = bodyRef.current.scrollHeight
-    }
-  }, [lines, active])
+const QUICK_COMMANDS = ['help', 'upasthiti', 'projects', 'skills', 'scholar', 'contact']
 
-  const activate = () => {
-    if (!active) {
-      const greetings = [
-        '  SHIVAM OS v2.0.4 - Initializing...',
-        '  System secure. Welcome, Visitor.',
-        '  Connection established. Port 8080 active.',
-        '  Authorized access only. Logging session...',
-      ]
-      const chosen = greetings[Math.floor(Math.random() * greetings.length)]
-      
-      setActive(true)
-      setLines([
-        { type: 'out', text: chosen },
-        { type: 'out', text: '  Type a command below or click a quick chip:' }
-      ])
-    }
-    setTimeout(() => {
-      inputRef.current?.focus()
-    }, 50)
+function isFinePointerAndMotionAllowed(reducedMotion) {
+  if (reducedMotion || typeof window === 'undefined') return false
+  return !window.matchMedia('(pointer: coarse)').matches
+}
+
+/* ─── Reusable Magnetic Anchor Wrapper (3–5px pull + tap feedback) ───── */
+function MagneticAnchor({ className, children, reducedMotion, ...props }) {
+  const ref = useRef(null)
+  const rawX = useMotionValue(0)
+  const rawY = useMotionValue(0)
+  const x = useSpring(rawX, { stiffness: 260, damping: 20, mass: 0.45 })
+  const y = useSpring(rawY, { stiffness: 260, damping: 20, mass: 0.45 })
+
+  const handleMove = (e) => {
+    if (!isFinePointerAndMotionAllowed(reducedMotion)) return
+    const el = ref.current
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1
+    const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1
+    rawX.set(Math.max(-4.5, Math.min(4.5, nx * 4.5)))
+    rawY.set(Math.max(-4.5, Math.min(4.5, ny * 4.5)))
   }
 
-  const run = useCallback((raw) => {
-    if (!raw) return
-    const cmd = raw.trim().toLowerCase()
-    if (!cmd) return
-
-    setCmdHist(h => [raw.trim(), ...h.filter(item => item !== raw.trim())])
-    setHistIdx(-1)
-    setLines(l => [...l, { type: 'in', text: raw.trim() }])
-
-    const handler = COMMANDS[cmd]
-    if (!handler) {
-      setLines(l => [...l, { type: 'out', text: `  command not found: "${cmd}". Type "help" for available commands.` }])
-      return
-    }
-
-    const result = handler()
-
-    if (result === '__CLEAR__') {
-      setLines([])
-      return
-    }
-
-    if (result === '__EXIT__') {
-      setLines(l => [
-        ...l, 
-        { type: 'out', text: '  Shutting down ShivamOS...' },
-        { type: 'out', text: '  Session terminated.' }
-      ])
-      setTimeout(() => {
-        setActive(false)
-        setLines([])
-        setInput('')
-      }, 500)
-      return
-    }
-
-    if (cmd === 'resume' || cmd === 'github') {
-      setLines(l => [...l, ...result.map(t => ({ type: 'out', text: t }))])
-      setTimeout(() => {
-        if (cmd === 'resume') window.open('/shivam_resume.pdf', '_blank')
-        if (cmd === 'github') window.open('https://github.com/shivamsharma0906', '_blank')
-      }, 400)
-      return
-    }
-
-    // Normal command output
-    setLines(l => [...l, ...result.map(t => ({ type: 'out', text: t }))])
-  }, [setActive])
-
-  const handleSubmit = (e) => {
-    if (e) e.preventDefault()
-    const current = input
-    if (!current || !current.trim()) return
-    run(current)
-    setInput('')
-    setTimeout(() => inputRef.current?.focus(), 20)
+  const handleLeave = () => {
+    rawX.set(0)
+    rawY.set(0)
   }
-
-  const handleKeyDown = (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key?.toLowerCase() === 'l') {
-      e.preventDefault()
-      setLines([])
-      return
-    }
-
-    if (e.key === 'Enter' || e.keyCode === 13 || e.which === 13 || e.code === 'Enter' || e.code === 'NumpadEnter') {
-      e.preventDefault()
-      handleSubmit(e)
-      return
-    }
-
-    if (e.key === 'ArrowUp') {
-      e.preventDefault()
-      if (cmdHist.length > 0) {
-        const next = Math.min(histIdx + 1, cmdHist.length - 1)
-        setHistIdx(next)
-        setInput(cmdHist[next] ?? '')
-      }
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault()
-      const next = Math.max(histIdx - 1, -1)
-      setHistIdx(next)
-      setInput(next === -1 ? '' : cmdHist[next])
-    } else if (e.key === 'Escape') {
-      setActive(false)
-      setLines([])
-      setInput('')
-    }
-  }
-
-  const QUICK_COMMANDS = ['help', 'projects', 'stack', 'timeline', 'status', 'resume', 'clear', 'exit']
 
   return (
-    <div
-      className={`hero-card hero-terminal${active ? ' terminal-active' : ''}`}
-      ref={tiltRef}
-      role="application"
-      aria-label="Interactive terminal"
-      onClick={() => {
-        if (!active) {
-          activate()
-        } else {
-          inputRef.current?.focus()
-        }
-      }}
+    <Motion.a
+      ref={ref}
+      className={className}
+      style={reducedMotion ? undefined : { x, y }}
+      onPointerMove={handleMove}
+      onPointerLeave={handleLeave}
+      whileTap={reducedMotion ? undefined : { scale: 0.97 }}
+      {...props}
     >
-      {/* Window chrome header with clickable tabs and dots */}
-      <div className="terminal-header">
-        <div className="terminal-dots">
-          <button
-            type="button"
-            className="terminal-dot dot-red"
-            onClick={(e) => {
-              e.stopPropagation()
-              setActive(false)
-              setLines([])
-              setInput('')
-            }}
-            title="Exit interactive terminal"
-            aria-label="Close terminal"
-          />
-          <button
-            type="button"
-            className="terminal-dot dot-yellow"
-            onClick={(e) => {
-              e.stopPropagation()
-              setLines([])
-              setInput('')
-              inputRef.current?.focus()
-            }}
-            title="Clear terminal output"
-            aria-label="Clear output"
-          />
-          <button
-            type="button"
-            className="terminal-dot dot-green"
-            onClick={(e) => {
-              e.stopPropagation()
-              if (!active) activate()
-              setTimeout(() => run('help'), 100)
-            }}
-            title="Run help command"
-            aria-label="Run help"
-          />
-        </div>
+      {children}
+    </Motion.a>
+  )
+}
 
-        <div className="terminal-tabs">
-          <button
-            type="button"
-            className={`terminal-tab${!active ? ' active' : ''}`}
-            onClick={(e) => {
-              e.stopPropagation()
-              setActive(false)
-            }}
-          >
-            profile.json
-          </button>
-          <button
-            type="button"
-            className={`terminal-tab${active ? ' active' : ''}`}
-            onClick={(e) => {
-              e.stopPropagation()
-              activate()
-            }}
-          >
-            terminal.sh ⚡
-          </button>
-        </div>
+/* ─── Accessible Rotating Typewriter Title ─────────────────────────────── */
+function RoleTypewriter({ heroInView, reducedMotion }) {
+  const [roleIndex, setRoleIndex] = useState(0)
+  const [charCount, setCharCount] = useState(0)
+  const [phase, setPhase] = useState('init') // init | typing | pause-full | deleting | pause-empty
+  const [userPaused, setUserPaused] = useState(false)
+  const [tabHidden, setTabHidden] = useState(() =>
+    typeof document !== 'undefined' ? document.hidden : false
+  )
+
+  useEffect(() => {
+    const onVis = () => setTabHidden(document.hidden)
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [])
+
+  const isAnimationPaused = reducedMotion || userPaused || tabHidden || !heroInView
+
+  useEffect(() => {
+    if (isAnimationPaused) return undefined
+
+    const currentRole = HERO_ROLES[roleIndex]
+    let timer
+
+    if (phase === 'init') {
+      timer = setTimeout(() => {
+        setPhase('typing')
+        setCharCount(1)
+      }, TYPE_START_DELAY_MS)
+    } else if (phase === 'typing') {
+      if (charCount < currentRole.length) {
+        timer = setTimeout(() => setCharCount((c) => c + 1), TYPE_SPEED_MS)
+      } else {
+        timer = setTimeout(() => setPhase('pause-full'), 0)
+      }
+    } else if (phase === 'pause-full') {
+      timer = setTimeout(() => setPhase('deleting'), COMPLETE_PAUSE_MS)
+    } else if (phase === 'deleting') {
+      if (charCount > 0) {
+        timer = setTimeout(() => setCharCount((c) => c - 1), DELETE_SPEED_MS)
+      } else {
+        timer = setTimeout(() => setPhase('pause-empty'), 0)
+      }
+    } else if (phase === 'pause-empty') {
+      timer = setTimeout(() => {
+        setRoleIndex((idx) => (idx + 1) % HERO_ROLES.length)
+        setPhase('typing')
+        setCharCount(1)
+      }, BETWEEN_ROLES_MS)
+    }
+
+    return () => clearTimeout(timer)
+  }, [isAnimationPaused, phase, charCount, roleIndex])
+
+  const displayText = reducedMotion
+    ? HERO_ROLES[0]
+    : HERO_ROLES[roleIndex].slice(0, charCount)
+
+  return (
+    <div className="hero-role-row">
+      {/* Stable accessible title for screen readers without per-character announcements */}
+      <span className="sr-only">AI/ML &amp; Full-Stack Developer</span>
+
+      <div className="hero-role-stage" aria-hidden="true">
+        {/* Invisible sizer prevents AWS badge, bio, and CTAs from shifting */}
+        <span className="hero-role-sizer">
+          <span className="hero-role-prefix">&gt;_</span>{' '}
+          <span>{LONGEST_ROLE}</span>
+          <span className="hero-type-cursor is-placeholder">|</span>
+        </span>
+
+        <p className="hero-role-title hero-role-live">
+          <span className="hero-role-prefix">&gt;_</span>{' '}
+          <span className="hero-role-text">{displayText}</span>
+          {!reducedMotion && (
+            <span
+              className={`hero-type-cursor${isAnimationPaused ? ' is-paused' : ''}`}
+            />
+          )}
+        </p>
       </div>
 
-      {/* Body */}
-      <div 
-        className="terminal-body" 
-        ref={bodyRef}
-        onClick={() => inputRef.current?.focus()}
-      >
-        {!active ? (
-          /* ── Static view ── */
-          <>
-            <span className="t-brace">{'{'}</span><br />
-            &nbsp;&nbsp;<span className="t-key">"name"</span><span className="t-brace">: </span><span className="t-str">"Shivam Sharma"</span><span className="t-brace">,</span><br />
-            &nbsp;&nbsp;<span className="t-key">"role"</span><span className="t-brace">: </span><span className="t-str">"AI/ML Student"</span><span className="t-brace">,</span><br />
-            &nbsp;&nbsp;<span className="t-key">"university"</span><span className="t-brace">: </span><span className="t-str">"Techno Main SaltLake"</span><span className="t-brace">,</span><br />
-            &nbsp;&nbsp;<span className="t-key">"focus"</span><span className="t-brace">: [</span><br />
-            &nbsp;&nbsp;&nbsp;&nbsp;<span className="t-str">"Deep Learning"</span><span className="t-brace">,</span><br />
-            &nbsp;&nbsp;&nbsp;&nbsp;<span className="t-str">"Computer Vision"</span><br />
-            &nbsp;&nbsp;<span className="t-brace">],</span><br />
-            &nbsp;&nbsp;<span className="t-key">"openToWork"</span><span className="t-brace">: </span><span className="t-bool">true</span><br />
-            <span className="t-brace">{'}'}</span>
-            <div className="terminal-hint-row">
-              <button
-                type="button"
-                className="terminal-launch-btn"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  activate()
-                }}
-              >
-                <span>⚡ Click to launch interactive shell</span>
-                <span className="launch-badge">TRY ME</span>
-              </button>
-            </div>
-          </>
-        ) : (
-          /* ── Interactive view ── */
-          <div className="term-interactive">
-            {/* Quick action chips */}
-            <div className="term-chips">
-              {QUICK_COMMANDS.map(c => (
-                <button
-                  key={c}
-                  type="button"
-                  className="term-chip"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    run(c)
-                    inputRef.current?.focus()
-                  }}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
+      {!reducedMotion && (
+        <button
+          type="button"
+          className="hero-role-pause"
+          onClick={() => setUserPaused((p) => !p)}
+          aria-pressed={userPaused}
+          aria-label={userPaused ? 'Resume role typing animation' : 'Pause role typing animation'}
+          title={userPaused ? 'Resume animation' : 'Pause animation'}
+        >
+          {userPaused ? <Play size={11} aria-hidden="true" /> : <Pause size={11} aria-hidden="true" />}
+        </button>
+      )}
+    </div>
+  )
+}
 
-            {lines.map((l, i) => (
-              <div key={i} className={`term-line term-${l.type}`}>
-                {l.type === 'in' && <span className="term-prompt">› </span>}
-                {l.text}
-              </div>
-            ))}
-
-            {/* Input row wrapped in form with explicit submit button */}
-            <form className="term-input-row" onSubmit={handleSubmit}>
-              <span className="term-prompt">› </span>
-              <input
-                ref={inputRef}
-                className="term-input"
-                value={input}
-                onChange={e => setInput(e.target.value)}
-                onKeyDown={handleKeyDown}
-                spellCheck={false}
-                autoComplete="off"
-                autoCapitalize="off"
-                placeholder="type command (e.g. live, projects)..."
-                aria-label="Terminal input"
-              />
-              <button
-                type="submit"
-                className="term-enter-btn"
-                title="Execute command (Enter ↵)"
-                aria-label="Execute command"
-              >
-                <span>ENTER</span>
-                <span className="term-enter-icon">↵</span>
-              </button>
-            </form>
+function DefaultProfileOutput() {
+  return (
+    <div className="term-profile-block">
+      <div className="term-line term-in">
+        <span className="term-prompt" aria-hidden="true">$ </span>
+        <span className="term-cmd-name">shivam</span>{' '}
+        <span className="term-cmd-flag">--profile</span>
+      </div>
+      <div className="term-kv-list">
+        {PROFILE_ROWS.map((row) => (
+          <div key={row.key} className="term-kv-row">
+            <span className="term-kv-key">{row.key}</span>
+            <span className="term-kv-val">{row.val}</span>
           </div>
-        )}
+        ))}
       </div>
     </div>
   )
 }
 
+/* ─── Floating 3D Glass Terminal ─────────────────────────────────────── */
+function InteractiveTerminal({ reducedMotion }) {
+  const [minimized, setMinimized] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  )
+  const [showDefaultProfile, setShowDefaultProfile] = useState(true)
+  const [lines, setLines] = useState([])
+  const [input, setInput] = useState('')
+  const [history, setHistory] = useState([])
+  const [histIdx, setHistIdx] = useState(-1)
+  const [typingFocus, setTypingFocus] = useState(false)
+
+  const bodyRef = useRef(null)
+  const inputRef = useRef(null)
+  const shellRef = useRef(null)
+
+  const rawRx = useMotionValue(0)
+  const rawRy = useMotionValue(0)
+  const rotateX = useSpring(rawRx, { stiffness: 190, damping: 24, mass: 0.6 })
+  const rotateY = useSpring(rawRy, { stiffness: 190, damping: 24, mass: 0.6 })
+
+  useEffect(() => {
+    if (bodyRef.current) {
+      bodyRef.current.scrollTop = bodyRef.current.scrollHeight
+    }
+  }, [lines, showDefaultProfile])
+
+  const resetTilt = () => {
+    rawRx.set(0)
+    rawRy.set(0)
+  }
+
+  const handlePointerMove = (e) => {
+    if (minimized || typingFocus || !isFinePointerAndMotionAllowed(reducedMotion)) return
+    const sel = window.getSelection?.()
+    if (sel && !sel.isCollapsed) {
+      resetTilt()
+      return
+    }
+    if (e.target.closest('button, input, textarea, form')) {
+      resetTilt()
+      return
+    }
+    const el = shellRef.current
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    const px = ((e.clientX - rect.left) / rect.width) * 2 - 1
+    const py = ((e.clientY - rect.top) / rect.height) * 2 - 1
+    rawRx.set(Math.max(-4, Math.min(4, -py * 4)))
+    rawRy.set(Math.max(-4, Math.min(4, px * 4)))
+  }
+
+  const run = (raw) => {
+    const cmd = raw.trim().toLowerCase()
+    if (!cmd) return
+
+    setInput('')
+    setHistIdx(-1)
+
+    if (cmd === 'clear') {
+      setShowDefaultProfile(false)
+      setLines([])
+      setHistory([])
+      return
+    }
+
+    setHistory((h) => [cmd, ...h.slice(0, 19)])
+
+    if (cmd === 'resume') {
+      window.open('/shivam_resume.pdf', '_blank', 'noopener,noreferrer')
+      setLines((p) => [...p, { type: 'in', text: cmd }, { type: 'out', text: 'Opening shivam_resume.pdf...' }])
+      return
+    }
+
+    if (cmd === 'github') {
+      window.open('https://github.com/shivamsharma0906', '_blank', 'noopener,noreferrer')
+      setLines((p) => [...p, { type: 'in', text: cmd }, { type: 'out', text: 'Opening github.com/shivamsharma0906...' }])
+      return
+    }
+
+    const fn = COMMAND_HANDLERS[cmd]
+    if (fn) {
+      const out = fn().map((t) => ({ type: 'out', text: t }))
+      setLines((p) => [...p, { type: 'in', text: cmd }, ...out])
+    } else {
+      setLines((p) => [
+        ...p,
+        { type: 'in', text: cmd },
+        { type: 'out', text: `Command not found: "${cmd}". Type "help" for available commands.` },
+      ])
+    }
+  }
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Tab') {
+      const trimmed = input.trim().toLowerCase()
+      if (!trimmed) return
+      const matches = ALL_COMMAND_NAMES.filter((c) => c.startsWith(trimmed))
+      if (matches.length > 0) {
+        e.preventDefault()
+        setInput(matches[0])
+      }
+      return
+    }
+
+    if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      const next = Math.min(histIdx + 1, history.length - 1)
+      if (history[next] !== undefined) {
+        setHistIdx(next)
+        setInput(history[next])
+      }
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      const next = histIdx - 1
+      if (next < 0) {
+        setHistIdx(-1)
+        setInput('')
+      } else {
+        setHistIdx(next)
+        setInput(history[next])
+      }
+    }
+  }
+
+  return (
+    <Motion.div
+      ref={shellRef}
+      className={`hero-terminal${minimized ? ' is-minimized' : ''}`}
+      initial={reducedMotion ? false : { opacity: 0.9, y: 22, scale: 0.985 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.55, delay: 0.35, ease: EASE_OUT }}
+      style={
+        reducedMotion
+          ? undefined
+          : {
+              transformPerspective: 1100,
+              rotateX,
+              rotateY,
+            }
+      }
+      onPointerMove={handlePointerMove}
+      onPointerLeave={resetTilt}
+      onClick={() => !minimized && inputRef.current?.focus()}
+    >
+      <div className="terminal-reflection" aria-hidden="true" />
+
+      <div className="terminal-header">
+        <div className="terminal-dots" aria-hidden="true">
+          <span /><span /><span />
+        </div>
+        <span className="terminal-title">
+          <Terminal size={12} aria-hidden="true" />
+          <span>shivam@portfolio — zsh</span>
+        </span>
+        <button
+          type="button"
+          className="terminal-toggle-btn"
+          onClick={(e) => {
+            e.stopPropagation()
+            setMinimized((m) => !m)
+            resetTilt()
+          }}
+          aria-expanded={!minimized}
+          aria-label={minimized ? 'Open interactive terminal' : 'Minimize terminal to view 3D wireframe globe'}
+          title={minimized ? 'Open Terminal' : 'Minimize Terminal'}
+        >
+          {minimized ? <Maximize2 size={12} aria-hidden="true" /> : <Minimize2 size={12} aria-hidden="true" />}
+          <span>{minimized ? 'Open Terminal' : 'Minimize'}</span>
+        </button>
+      </div>
+
+      <AnimatePresence initial={false}>
+        {!minimized && (
+          <Motion.div
+            key="terminal-content"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.25, ease: EASE_OUT }}
+            style={{ overflow: 'hidden' }}
+          >
+            <div className="terminal-chips" aria-label="Quick terminal commands">
+              {QUICK_COMMANDS.map((cmd) => (
+                <button
+                  key={cmd}
+                  type="button"
+                  className="terminal-chip"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    run(cmd)
+                    inputRef.current?.focus()
+                  }}
+                >
+                  {cmd}
+                </button>
+              ))}
+            </div>
+
+            <div className="terminal-body" ref={bodyRef} aria-live="polite">
+              {showDefaultProfile && <DefaultProfileOutput />}
+
+              {lines.map((l, i) => (
+                <div key={i} className={`term-line term-${l.type}`}>
+                  {l.type === 'in' && <span className="term-prompt" aria-hidden="true">$ </span>}
+                  <span>{l.text}</span>
+                </div>
+              ))}
+            </div>
+
+            <form
+              className="term-input-row"
+              onSubmit={(e) => {
+                e.preventDefault()
+                run(input)
+              }}
+            >
+              <span className="term-prompt" aria-hidden="true">$</span>
+              <input
+                ref={inputRef}
+                className="term-input"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={handleKeyDown}
+                onFocus={() => {
+                  setTypingFocus(true)
+                  resetTilt()
+                }}
+                onBlur={() => setTypingFocus(false)}
+                spellCheck={false}
+                autoComplete="off"
+                autoCapitalize="off"
+                placeholder='Type "help" to explore.'
+                aria-label="Developer shell input"
+              />
+              <button type="submit" className="term-run-btn" aria-label="Run command">
+                Run
+              </button>
+            </form>
+          </Motion.div>
+        )}
+      </AnimatePresence>
+    </Motion.div>
+  )
+}
+
 /* ─── Hero Component ─────────────────────────────────────────────────── */
 export default function Hero() {
-  const sectionRef = useRef(null)
-  const vis = true
-  const typingRef = useTyping(WORDS)
-  const [terminalActive, setTerminalActive] = useState(false)
+  const heroRef = useRef(null)
+  const reducedMotion = useReducedMotion()
+  const [heroInView, setHeroInView] = useState(true)
 
-  const avatarRef = useTilt({ max: 20, scale: 1.05, glare: true, maxGlare: 0.4 })
-  const terminalRef = useTilt({ max: 12, scale: 1.02, glare: true, maxGlare: 0.2, disabled: terminalActive })
+  /* Track hero viewport visibility to pause off-screen typewriter timers cleanly */
+  useEffect(() => {
+    const el = heroRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined
+    const obs = new IntersectionObserver(
+      (entries) => setHeroInView(entries[0]?.isIntersecting ?? true),
+      { threshold: 0.08 }
+    )
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [])
+
+  /* Scroll-based vertical depth parallax (max 15px name, 25px terminal) */
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  })
+  const nameScrollY = useTransform(scrollYProgress, [0, 1], [0, -15])
+  const terminalScrollY = useTransform(scrollYProgress, [0, 1], [0, -25])
+
+  /* Pointer-driven 3D Name Parallax (zero React rerenders on mousemove) */
+  const rawPx = useMotionValue(0)
+  const rawPy = useMotionValue(0)
+  const springCfg = { stiffness: 170, damping: 24, mass: 0.55 }
+  const firstRx = useSpring(useTransform(rawPy, (v) => -v * 1.5), springCfg)
+  const firstRy = useSpring(useTransform(rawPx, (v) => v * 2.2), springCfg)
+  const firstX = useSpring(useTransform(rawPx, (v) => v * 3.2), springCfg)
+  const firstY = useSpring(useTransform(rawPy, (v) => v * 2.4), springCfg)
+
+  const lastRx = useSpring(useTransform(rawPy, (v) => -v * 2.0), springCfg)
+  const lastRy = useSpring(useTransform(rawPx, (v) => v * 3.0), springCfg)
+  const lastX = useSpring(useTransform(rawPx, (v) => v * 5.0), springCfg)
+  const lastY = useSpring(useTransform(rawPy, (v) => v * 4.0), springCfg)
+
+  const handleHeroPointerMove = (e) => {
+    if (!isFinePointerAndMotionAllowed(reducedMotion)) return
+    const el = heroRef.current
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1
+    const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1
+    rawPx.set(Math.max(-1, Math.min(1, nx)))
+    rawPy.set(Math.max(-1, Math.min(1, ny)))
+  }
+
+  const resetHeroParallax = () => {
+    rawPx.set(0)
+    rawPy.set(0)
+  }
 
   const scrollTo = (id) => (e) => {
     e.preventDefault()
@@ -475,116 +579,177 @@ export default function Hero() {
   }
 
   return (
-    <section id="hero" ref={sectionRef}>
-      {/* decorative left line */}
-      <div className="hero-coord" aria-hidden="true" />
-      <span className="hero-coord-label" aria-hidden="true">shivam.sharma // portfolio.v2</span>
-
+    <section
+      id="hero"
+      ref={heroRef}
+      onPointerMove={handleHeroPointerMove}
+      onPointerLeave={resetHeroParallax}
+    >
       <div className="hero-container">
         <div className="hero-layout">
 
-          {/* ── LEFT ── */}
+          {/* ── Left (~55%): Editorial Identity, Typewriter Role, AWS Scholar & Magnetic CTAs ── */}
           <div className="hero-left">
+            {/* 1. Availability (100–350ms subtle settle) */}
+            <Motion.p
+              className="hero-meta"
+              initial={reducedMotion ? false : { y: 10 }}
+              animate={{ y: 0 }}
+              transition={{ duration: 0.28, delay: 0.08, ease: EASE_OUT }}
+            >
+              <span className="hero-status-dot" aria-hidden="true" />
+              <span>Available for Internships · Kolkata, India</span>
+            </Motion.p>
 
-            {/* system tags */}
-            <div className="hero-tags">
-              {['Available for Hire', 'AI/ML Student', 'India'].map((t, i) => (
-                <span
-                  key={t}
-                  className={`hero-tag${vis ? ' vis' : ''}`}
-                  style={{ transitionDelay: vis ? `${i * 0.1}s` : '0s' }}
-                >
-                  <span className="hero-tag-dot" aria-hidden="true" />
-                  {t}
+            {/* 2. Monumental Syne 800 Name with Masked Entrance, Scroll Depth & 3D Pointer Parallax */}
+            <Motion.div
+              className="hero-name-depth"
+              style={reducedMotion ? undefined : { y: nameScrollY }}
+            >
+              <h1 className="hero-name" aria-label="Shivam Sharma.">
+                <span className="hero-name-mask">
+                  <Motion.span
+                    className="hero-name-mask-reveal"
+                    initial={reducedMotion ? false : { y: '100%' }}
+                    animate={{ y: '0%' }}
+                    transition={{ duration: 0.48, delay: 0.15, ease: EASE_OUT }}
+                  >
+                    <Motion.span
+                      className="hero-name-line"
+                      style={
+                        reducedMotion
+                          ? undefined
+                          : { rotateX: firstRx, rotateY: firstRy, x: firstX, y: firstY }
+                      }
+                    >
+                      Shivam
+                    </Motion.span>
+                  </Motion.span>
                 </span>
-              ))}
-            </div>
+                <span className="hero-name-mask">
+                  <Motion.span
+                    className="hero-name-mask-reveal"
+                    initial={reducedMotion ? false : { y: '100%' }}
+                    animate={{ y: '0%' }}
+                    transition={{ duration: 0.5, delay: 0.24, ease: EASE_OUT }}
+                  >
+                    <Motion.span
+                      className="hero-name-line hero-name-accent"
+                      data-text="Sharma."
+                      style={
+                        reducedMotion
+                          ? undefined
+                          : { rotateX: lastRx, rotateY: lastRy, x: lastX, y: lastY }
+                      }
+                    >
+                      Sharma.
+                    </Motion.span>
+                  </Motion.span>
+                </span>
+              </h1>
+            </Motion.div>
 
-            {/* name */}
-            <h1 className={`hero-name${vis ? ' vis' : ''}`}>
-              Shivam<br /><em>Sharma.</em>
-            </h1>
+            {/* 3. Dynamic Rotating Typewriter Title (starts at 450ms) */}
+            <RoleTypewriter heroInView={heroInView} reducedMotion={Boolean(reducedMotion)} />
 
-            {/* role / typing */}
-            <div className={`hero-role${vis ? ' vis' : ''}`}>
-              <span className="hero-role-prefix">I am a //</span>
-              <span className="hero-typing-wrap">
-                <span ref={typingRef}></span>
-                <span className="hero-cursor" aria-hidden="true" />
+            {/* 4. AWS Achievement Badge (500–800ms) */}
+            <Motion.a
+              href="https://aws.amazon.com/about-aws/our-impact/scholars/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hero-scholar-badge"
+              aria-label="AWS AI & ML Scholars official programme information (opens in a new tab)"
+              initial={reducedMotion ? false : { y: 12 }}
+              animate={{ y: 0 }}
+              transition={{ duration: 0.35, delay: 0.5, ease: EASE_OUT }}
+            >
+              <svg className="hero-scholar-aws" viewBox="0 0 64 38" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <text x="5" y="21" fill="currentColor" fontFamily="'Instrument Sans', sans-serif" fontWeight="700" fontSize="20" letterSpacing="-0.5">aws</text>
+                <path className="hero-aws-smile" d="M9 26.5C19.5 33 41 33 53 25.5" strokeWidth="2.6" strokeLinecap="round" />
+                <path className="hero-aws-smile" d="M49.5 23.2L54.8 24.8L52.6 29.8" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span className="hero-scholar-text">
+                AWS AI &amp; ML Scholar &apos;26 <span className="hero-scholar-sep" aria-hidden="true">·</span>{' '}
+                <span className="hero-scholar-rank">Top 4,500 Globally</span>
               </span>
-            </div>
+              <ArrowUpRight size={13} className="hero-scholar-ext" aria-hidden="true" />
+            </Motion.a>
 
-            {/* bio */}
-            <p className={`hero-bio${vis ? ' vis' : ''}`}>
-              Computer Science student specializing in <em>AI &amp; Machine Learning</em> —
-              building intelligent systems that bridge{' '}
-              <em>research &amp; real-world impact</em>.
-              Focused on deep learning, computer vision, and ethical AI.
-            </p>
+            {/* 5. Concise Readable Bio (LCP Element — zero opacity hiding) */}
+            <Motion.p
+              className="hero-bio"
+              initial={reducedMotion ? false : { y: 12 }}
+              animate={{ y: 0 }}
+              transition={{ duration: 0.35, delay: 0.54, ease: EASE_OUT }}
+            >
+              I&apos;m a third-year Computer Science student at Techno Main Salt Lake, building full-stack applications and exploring machine learning, computer vision and intelligent automation.
+            </Motion.p>
 
-            {/* CTAs */}
-            <div className={`hero-ctas${vis ? ' vis' : ''}`}>
-              <a
-                href="#projects"
-                className="hero-cta-primary"
-                onClick={scrollTo('#projects')}
-                aria-label="View my work"
-              >
-                <span>View My Work</span>
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                  <path d="M1 11L11 1M11 1H4M11 1v7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </a>
-              <a
-                href="/shivam_resume.pdf"
-                className="hero-cta-secondary"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Download resume"
-              >
-                <span>Download Resume</span>
-                <svg width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                  <path d="M5 1v6M2 5l3 3 3-3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </a>
-            </div>
-
-            {/* stats */}
-            <div className={`hero-stats${vis ? ' vis' : ''}`}>
-              {[
-                { val: '5+', label: 'Projects Shipped', accent: true },
-                { val: '2+', label: 'Years of Learning', accent: false },
-                { val: '20+', label: 'Technologies', accent: false },
-              ].map(s => (
-                <div key={s.label} className="hero-stat">
-                  <div className="stat-val">
-                    {s.accent ? <><span>{s.val.replace('+', '')}</span>+</> : s.val}
-                  </div>
-                  <div className="stat-label">{s.label}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* ── RIGHT ── */}
-          <div className={`hero-right${vis ? ' vis' : ''}`}>
-
-            {/* Avatar card - Restored to horizontal with logo4 */}
-            <div className="hero-avatar-card" ref={avatarRef}>
-              <img src="/logo4.webp" alt="Shivam Sharma" className="avatar-img" />
-              <div className="avatar-info">
-                <span className="avatar-name">Shivam Sharma</span>
-                <span className="avatar-role">B.Tech CSE · AI/ML</span>
+            {/* 6 & 7. Magnetic Primary CTAs + Verified Social Links (600–900ms) */}
+            <Motion.div
+              className="hero-actions-row"
+              initial={reducedMotion ? false : { y: 14 }}
+              animate={{ y: 0 }}
+              transition={{ duration: 0.35, delay: 0.6, ease: EASE_OUT }}
+            >
+              <div className="hero-ctas">
+                <MagneticAnchor
+                  href="#projects"
+                  className="btn-primary hero-cta-btn"
+                  onClick={scrollTo('#projects')}
+                  reducedMotion={Boolean(reducedMotion)}
+                >
+                  <span>View My Work</span>
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                </MagneticAnchor>
+                <MagneticAnchor
+                  href="/shivam_resume.pdf"
+                  className="btn-secondary hero-cta-btn"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Download Shivam Sharma resume PDF"
+                  reducedMotion={Boolean(reducedMotion)}
+                >
+                  <Download size={13} aria-hidden="true" />
+                  <span>Download Resume</span>
+                </MagneticAnchor>
               </div>
-              <span className="avatar-badge">
-                <span className="badge-dot" />
-                OPEN
-              </span>
-            </div>
 
-            {/* Interactive terminal card */}
-            <InteractiveTerminal tiltRef={terminalRef} active={terminalActive} setActive={setTerminalActive} />
+              <div className="hero-socials" aria-label="Developer profiles">
+                <MagneticAnchor
+                  href="https://github.com/shivamsharma0906"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hero-social-link"
+                  aria-label="GitHub profile"
+                  title="GitHub"
+                  reducedMotion={Boolean(reducedMotion)}
+                >
+                  <GitHubIcon size={17} />
+                </MagneticAnchor>
+                <MagneticAnchor
+                  href="https://www.linkedin.com/in/shivam-sharma0906/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hero-social-link"
+                  aria-label="LinkedIn profile"
+                  title="LinkedIn"
+                  reducedMotion={Boolean(reducedMotion)}
+                >
+                  <LinkedInIcon size={16} />
+                </MagneticAnchor>
+              </div>
+            </Motion.div>
           </div>
+
+          {/* ── Right (~45%): Spatial 3D Wireframe Stage + Floating Glass Terminal ── */}
+          <Motion.div
+            className="hero-right"
+            style={reducedMotion ? undefined : { y: terminalScrollY }}
+          >
+            <InteractiveTerminal reducedMotion={Boolean(reducedMotion)} />
+          </Motion.div>
+
         </div>
       </div>
     </section>

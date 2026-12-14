@@ -1,280 +1,688 @@
-import { useEffect, useRef, useState, useCallback } from 'react'
-import { useTilt } from '../hooks/useTilt'
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
+import { motion as Motion, AnimatePresence } from 'framer-motion'
+import { ExternalLink, RefreshCw, AlertCircle, BookMarked, Star, GitFork } from 'lucide-react'
+import {
+  fetchGitHubActivity,
+  readCachedGitHubActivity,
+  getLangColor,
+} from '../services/githubService'
 import './GitHubActivity.css'
 
 const GITHUB_USER = 'shivamsharma0906'
-const GITHUB_API  = `https://api.github.com/users/${GITHUB_USER}`
+const PROFILE_URL = `https://github.com/${GITHUB_USER}`
 
-function useReveal(ref, threshold = 0.1) {
-  const [vis, setVis] = useState(false)
-  useEffect(() => {
-    const el = ref?.current
-    if (!el) return
-    const obs = new IntersectionObserver(
-      ([e]) => { if (e.isIntersecting) { setVis(true); obs.disconnect() } },
-      { threshold }
-    )
-    obs.observe(el)
-    return () => obs.disconnect()
-  }, [ref, threshold])
-  return vis
+/* Curated allowlist of original, non-empty, high-signal repositories with README-verified summaries */
+const CURATED_REPOS = [
+  {
+    name: 'Upasthiti',
+    displayName: 'Upasthiti',
+    verifiedDesc:
+      'Academic operations and QR attendance platform with a source-grounded Gemini + FAISS hybrid RAG copilot for students and faculty.',
+  },
+  {
+    name: 'Placement',
+    displayName: 'Placement OS',
+    verifiedDesc:
+      'Student study and career flight deck balancing DSA, Core CS, System Design, and AI/ML preparation alongside attendance tracking.',
+  },
+  {
+    name: 'AngelSalon',
+    displayName: 'AngelSalon',
+    verifiedDesc:
+      'Multi-page client web application for Angels Salon & Academy built with React 18, strict TypeScript, Tailwind CSS, and SEO routing.',
+  },
+  {
+    name: 'Weather-App',
+    displayName: 'Weather-App',
+    verifiedDesc:
+      'Pinned forecast web application integrating OpenWeatherMap REST data with dynamic weather condition icons and metric units.',
+  },
+]
+
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+function formatDisplayName(rawName, login) {
+  if (!rawName) return login
+  if (rawName === rawName.toUpperCase()) {
+    return rawName
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ')
+  }
+  return rawName
 }
 
-/* Language color map */
-const LANG_COLORS = {
-  Python:     '#3572A5',
-  JavaScript: '#f1e05a',
-  TypeScript: '#2b7489',
-  'C++':      '#f34b7d',
-  C:          '#555555',
-  HTML:       '#e34c26',
-  CSS:        '#563d7c',
-  Jupyter:    '#DA5B0B',
-  Shell:      '#89e051',
+function formatDateReadable(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number)
+  const dt = new Date(Date.UTC(y, m - 1, d))
+  return dt.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
 }
-const getLangColor = (lang) => LANG_COLORS[lang] || '#6b6b80'
+
+function formatMemberSince(iso) {
+  if (!iso) return ''
+  return new Date(iso).toLocaleDateString('en-US', {
+    month: 'short',
+    year: 'numeric',
+  })
+}
+
+function formatUpdatedDate(iso) {
+  if (!iso) return ''
+  return new Date(iso).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })
+}
+
+function buildCalendarWeeks(days) {
+  if (!Array.isArray(days) || days.length === 0) return { weeks: [], monthLabels: [] }
+
+  const sorted = [...days].sort((a, b) => a.date.localeCompare(b.date))
+  const firstParts = sorted[0].date.split('-').map(Number)
+  const firstDate = new Date(Date.UTC(firstParts[0], firstParts[1] - 1, firstParts[2]))
+  const startPad = firstDate.getUTCDay() // 0 = Sunday
+
+  const padded = []
+  for (let i = 0; i < startPad; i++) padded.push(null)
+  for (const d of sorted) padded.push(d)
+  while (padded.length % 7 !== 0) padded.push(null)
+
+  const weeks = []
+  for (let w = 0; w < padded.length; w += 7) {
+    weeks.push(padded.slice(w, w + 7))
+  }
+
+  const monthLabels = []
+  let prevMonth = -1
+  weeks.forEach((week, colIdx) => {
+    const firstValid = week.find(Boolean)
+    if (!firstValid) return
+    const month = Number(firstValid.date.split('-')[1]) - 1
+    if (month !== prevMonth) {
+      // Avoid crowding labels on the far-left partial week edge
+      if (colIdx === 0 || colIdx - (monthLabels[monthLabels.length - 1]?.colIdx ?? -4) >= 3) {
+        monthLabels.push({ colIdx, label: MONTH_NAMES[month] })
+      }
+      prevMonth = month
+    }
+  })
+
+  return { weeks, monthLabels }
+}
 
 export default function GitHubActivity() {
-  const headRef  = useRef(null)
-  const mainRef  = useRef(null)
-  const headVis  = useReveal(headRef, 0.06)
-  const mainVis  = useReveal(mainRef, 0.06)
+  const initialCache = useMemo(() => readCachedGitHubActivity(), [])
 
-  const [profile, setProfile]   = useState(null)
-  const [repos, setRepos]       = useState([])
-  const [loading, setLoading]   = useState(true)
-  const [error, setError]       = useState(false)
-  const [activeRepo, setActive] = useState(null)
+  const [data, setData] = useState(initialCache?.data || null)
+  const [loading, setLoading] = useState(!initialCache?.data)
+  const [refreshing, setRefreshing] = useState(false)
+  const [errorType, setErrorType] = useState(null) // 'rate_limited' | 'network' | null
+  const [staleNotice, setStaleNotice] = useState(false)
+  const [hoveredDay, setHoveredDay] = useState(null)
 
-  const fetchData = useCallback(async () => {
-    setLoading(true); setError(false)
+  const scrollWrapRef = useRef(null)
+  const sectionHostRef = useRef(null)
+  const abortRef = useRef(null)
+  const fetchedOnceRef = useRef(false)
+
+  const loadData = useCallback(async (forceRefresh = false) => {
+    abortRef.current?.abort()
+    const controller = new AbortController()
+    abortRef.current = controller
+
+    setErrorType(null)
+    setStaleNotice(false)
+    if (data) setRefreshing(true)
+    else setLoading(true)
+
     try {
-      const [profRes, reposRes] = await Promise.all([
-        fetch(GITHUB_API),
-        fetch(`${GITHUB_API}/repos?sort=updated&per_page=6`),
-      ])
-      if (!profRes.ok || !reposRes.ok) throw new Error()
-      const [prof, rps] = await Promise.all([profRes.json(), reposRes.json()])
-      setProfile(prof)
-      setRepos(rps)
-      setActive(rps[0]?.id ?? null)
-    } catch {
-      setError(true)
+      const res = await fetchGitHubActivity({ forceRefresh, signal: controller.signal })
+      setData(res.data)
+      setErrorType(null)
+    } catch (err) {
+      if (err?.name === 'AbortError') return
+      const existing = data || readCachedGitHubActivity()?.data
+      if (existing) {
+        setData(existing)
+        setStaleNotice(true)
+      } else {
+        setErrorType(err?.message === 'rate_limited' ? 'rate_limited' : 'network')
+      }
     } finally {
       setLoading(false)
+      setRefreshing(false)
     }
+  }, [data])
+
+  useEffect(() => {
+    const host = sectionHostRef.current
+    if (!host || typeof IntersectionObserver === 'undefined') {
+      loadData(false)
+      return () => abortRef.current?.abort()
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting) && !fetchedOnceRef.current) {
+          fetchedOnceRef.current = true
+          observer.disconnect()
+          loadData(false)
+        }
+      },
+      { rootMargin: '650px 0px' }
+    )
+    observer.observe(host)
+
+    return () => {
+      observer.disconnect()
+      abortRef.current?.abort()
+    }
+    // Defer initial network request until user scrolls near #github-activity
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  useEffect(() => { fetchData() }, [fetchData])
+  // Ensure mobile scrollable heatmap shows most recent weeks initially (mount + viewport resize)
+  useEffect(() => {
+    const el = scrollWrapRef.current
+    if (!el || !data?.contributions?.days?.length) return
 
-  const activeRepoData = repos.find(r => r.id === activeRepo)
+    const syncRight = () => {
+      if (el.scrollWidth > el.clientWidth) {
+        el.scrollLeft = el.scrollWidth
+      }
+    }
+    syncRight()
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(syncRight)
+      ro.observe(el)
+      return () => ro.disconnect()
+    }
+    window.addEventListener('resize', syncRight, { passive: true })
+    return () => window.removeEventListener('resize', syncRight)
+  }, [data?.contributions?.days?.length])
+
+  const selectedRepos = useMemo(() => {
+    if (!data?.repos?.length) return []
+    const byName = new Map(data.repos.map((r) => [r.name, r]))
+    return CURATED_REPOS.map((cfg) => {
+      const live = byName.get(cfg.name)
+      if (!live || live.archived || live.fork) return null
+      const rawDesc = live.description?.trim()
+      const usableDesc =
+        rawDesc && rawDesc.toLowerCase() !== 'no description provided.' && rawDesc.length > 24
+          ? rawDesc
+          : cfg.verifiedDesc
+      return {
+        ...live,
+        displayName: cfg.displayName || live.name,
+        summary: usableDesc,
+      }
+    }).filter(Boolean)
+  }, [data?.repos])
+
+  const { weeks, monthLabels } = useMemo(
+    () => buildCalendarWeeks(data?.contributions?.days),
+    [data?.contributions?.days]
+  )
+
+  const profile = data?.profile
+  const contributions = data?.contributions
+  const languages = data?.languages
 
   return (
-    <section id="github-activity">
+    <section id="github-activity" ref={sectionHostRef}>
       <div className="gh-container">
-
-        {/* Header */}
-        <div ref={headRef}>
-          <div className={`gh-eyebrow${headVis ? ' vis' : ''}`}>
-            <i className="fab fa-github" />
-            Live GitHub Activity
-          </div>
-          <h2 className={`gh-title${headVis ? ' vis' : ''}`}>
-            Open-Source <em>Footprint.</em>
+        <Motion.div
+          className="gh-header"
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.25 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <h2 className="gh-title">
+            GitHub <span className="gh-title-accent">Activity.</span>
           </h2>
-          <p className={`gh-subtitle${headVis ? ' vis' : ''}`}>
-            Real-time pull from GitHub API — repos and stats, live.
+          <p className="gh-subtitle">
+            Explore my repositories, coding activity and ongoing development work.
           </p>
-        </div>
+        </Motion.div>
 
-        {/* Main dashboard */}
-        <div ref={mainRef} className={`gh-panel${mainVis ? ' vis' : ''}`}>
-
-          {loading && (
-            <div className="gh-loading">
-              <div className="gh-spinner" />
-              <span>Fetching live GitHub data…</span>
+        {loading && !data && (
+          <div className="gh-skeleton-wrap" aria-busy="true" aria-label="Loading GitHub activity">
+            <div className="gh-skeleton-bar" />
+            <div className="gh-skeleton-heatmap" />
+            <div className="gh-skeleton-grid">
+              <div className="gh-skeleton-card" />
+              <div className="gh-skeleton-card" />
             </div>
-          )}
+          </div>
+        )}
 
-          {error && !loading && (
-            <div className="gh-error">
-              <i className="fas fa-exclamation-triangle" />
-              <span>Could not reach GitHub API.</span>
-              <button className="gh-retry-btn" onClick={fetchData}>Retry</button>
+        {errorType && !data && (
+          <div className="gh-error-panel" role="alert">
+            <AlertCircle size={20} className="gh-error-icon" aria-hidden="true" />
+            <div className="gh-error-copy">
+              <h3>
+                {errorType === 'rate_limited'
+                  ? 'GitHub API rate limit reached'
+                  : 'Unable to load GitHub data right now'}
+              </h3>
+              <p>
+                {errorType === 'rate_limited'
+                  ? 'Unauthenticated GitHub REST requests are temporarily throttled. View live contributions directly on GitHub or retry shortly.'
+                  : 'Check your network connection or inspect repositories directly on GitHub.'}
+              </p>
             </div>
-          )}
+            <div className="gh-error-actions">
+              <button type="button" className="btn-secondary" onClick={() => loadData(true)}>
+                <RefreshCw size={13} aria-hidden="true" />
+                <span>Retry</span>
+              </button>
+              <a
+                href={PROFILE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-primary"
+              >
+                <span>Open GitHub</span>
+                <ExternalLink size={13} aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+        )}
 
-          {!loading && !error && profile && (
-            <div className="gh-dashboard">
+        {data && profile && (
+          <div className="gh-stack">
+            {staleNotice && (
+              <div className="gh-stale-banner" role="status">
+                <span>Showing cached GitHub snapshot — live refresh unavailable.</span>
+                <button
+                  type="button"
+                  className="gh-stale-retry"
+                  onClick={() => loadData(true)}
+                  disabled={refreshing}
+                >
+                  {refreshing ? 'Retrying…' : 'Retry'}
+                </button>
+              </div>
+            )}
 
-              {/* Profile card */}
-              <ProfileCard profile={profile} />
-
-
-              {/* Repos */}
-              <div className="gh-repos-section">
-                <h3 className="gh-block-title">
-                  <i className="fas fa-code-branch" aria-hidden="true" /> Recent Repositories
-                </h3>
-                <div className="gh-repos-grid">
-                  {repos.map((repo) => (
-                    <RepoCard
-                      key={repo.id}
-                      repo={repo}
-                      active={activeRepo === repo.id}
-                      onSelect={() => setActive(repo.id === activeRepo ? null : repo.id)}
-                    />
-                  ))}
+            {/* A. Compact GitHub Profile Header */}
+            <Motion.div
+              className="gh-profile-bar"
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <div className="gh-profile-left">
+                <img
+                  src={profile.avatar_url}
+                  alt={`${formatDisplayName(profile.name, profile.login)} GitHub avatar`}
+                  className="gh-avatar"
+                  width="52"
+                  height="52"
+                  loading="lazy"
+                />
+                <div className="gh-profile-identity">
+                  <div className="gh-profile-name">
+                    {formatDisplayName(profile.name, profile.login)}
+                  </div>
+                  <a
+                    href={profile.html_url || PROFILE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="gh-profile-handle"
+                  >
+                    @{profile.login}
+                  </a>
                 </div>
               </div>
 
-              {/* Active repo detail */}
-              {activeRepoData && (
-                <RepoDetail repo={activeRepoData} />
+              <div className="gh-profile-right">
+                <div className="gh-profile-stats">
+                  <div className="gh-stat-item">
+                    <span className="gh-stat-val">{profile.public_repos}</span>
+                    <span className="gh-stat-label">Public repositories</span>
+                  </div>
+                  {profile.created_at && (
+                    <div className="gh-stat-item">
+                      <span className="gh-stat-val">{formatMemberSince(profile.created_at)}</span>
+                      <span className="gh-stat-label">Member since</span>
+                    </div>
+                  )}
+                </div>
+
+                <a
+                  href={profile.html_url || PROFILE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="gh-profile-btn"
+                >
+                  <span>View GitHub Profile</span>
+                  <ExternalLink size={13} aria-hidden="true" />
+                </a>
+              </div>
+            </Motion.div>
+
+            {/* B. Full-Width 12-Month Contribution Heatmap */}
+            <Motion.div
+              className="gh-heatmap-card"
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.5, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <div className="gh-heatmap-head">
+                <div className="gh-heatmap-summary">
+                  <h3 className="gh-block-title">Contribution Calendar</h3>
+                  {contributions ? (
+                    <p className="gh-contrib-total">
+                      <strong>{contributions.totalContributions.toLocaleString()}</strong> contributions in the last 12 months
+                    </p>
+                  ) : (
+                    <p className="gh-contrib-total">Contribution calendar unavailable from browser</p>
+                  )}
+                </div>
+
+                <div className="gh-heatmap-readout" aria-live="polite">
+                  {hoveredDay ? (
+                    <span>
+                      <strong>{hoveredDay.count}</strong>{' '}
+                      {hoveredDay.count === 1 ? 'contribution' : 'contributions'} on{' '}
+                      {formatDateReadable(hoveredDay.date)}
+                    </span>
+                  ) : (
+                    <span className="gh-readout-hint">Hover or select any day to inspect activity</span>
+                  )}
+                </div>
+              </div>
+
+              {contributions && weeks.length > 0 ? (
+                <>
+                  <div className="gh-heatmap-wrap">
+                    <AnimatePresence>
+                      {hoveredDay && (
+                        <Motion.div
+                          key={hoveredDay.date}
+                          className="gh-tooltip"
+                          style={{ left: `${hoveredDay.xPct}%` }}
+                          initial={{ opacity: 0, y: 4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: 2 }}
+                          transition={{ duration: 0.16 }}
+                          role="status"
+                        >
+                          <strong>{hoveredDay.count}</strong>{' '}
+                          {hoveredDay.count === 1 ? 'contribution' : 'contributions'} ·{' '}
+                          {formatDateReadable(hoveredDay.date)}
+                        </Motion.div>
+                      )}
+                    </AnimatePresence>
+
+                    <div className="gh-heatmap-scroll" ref={scrollWrapRef}>
+                      <div className="gh-heatmap-canvas" style={{ '--week-cols': weeks.length }}>
+                        <div className="gh-months-row" aria-hidden="true">
+                          <span className="gh-day-spacer" />
+                          <div className="gh-months-track">
+                            {monthLabels.map((m) => (
+                              <span
+                                key={`${m.label}-${m.colIdx}`}
+                                className="gh-month-label"
+                                style={{ gridColumnStart: m.colIdx + 1 }}
+                              >
+                                {m.label}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="gh-calendar-body">
+                          <div className="gh-weekdays" aria-hidden="true">
+                            <span />
+                            <span>Mon</span>
+                            <span />
+                            <span>Wed</span>
+                            <span />
+                            <span>Fri</span>
+                            <span />
+                          </div>
+
+                          <div
+                            className="gh-weeks-grid"
+                            role="grid"
+                            aria-label="12-month GitHub contribution calendar"
+                            onMouseLeave={() => setHoveredDay(null)}
+                          >
+                            {weeks.map((week, wIdx) => (
+                              <div key={wIdx} className="gh-week-col" role="row">
+                                {week.map((day, dIdx) => {
+                                  if (!day) {
+                                    return <span key={`empty-${wIdx}-${dIdx}`} className="gh-cell-empty" aria-hidden="true" />
+                                  }
+                                  const isSelected = hoveredDay?.date === day.date
+                                  const xPct = Math.min(88, Math.max(12, ((wIdx + 0.5) / weeks.length) * 100))
+                                  return (
+                                    <button
+                                      key={day.date}
+                                      type="button"
+                                      role="gridcell"
+                                      data-level={day.level}
+                                      className={`gh-cell${isSelected ? ' is-active' : ''}`}
+                                      aria-label={`${day.count} ${day.count === 1 ? 'contribution' : 'contributions'} on ${formatDateReadable(day.date)}`}
+                                      onMouseEnter={() => setHoveredDay({ ...day, xPct })}
+                                      onFocus={() => setHoveredDay({ ...day, xPct })}
+                                      onBlur={() => setHoveredDay((prev) => (prev?.date === day.date ? null : prev))}
+                                      onClick={() =>
+                                        setHoveredDay((prev) =>
+                                          prev?.date === day.date ? null : { ...day, xPct }
+                                        )
+                                      }
+                                    />
+                                  )
+                                })}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="gh-heatmap-foot">
+                    <span className="gh-calendar-note">
+                      Source: Public GitHub contribution calendar
+                    </span>
+                    <div className="gh-legend" aria-label="Contribution intensity legend">
+                      <span>Less</span>
+                      {[0, 1, 2, 3, 4].map((lvl) => (
+                        <span key={lvl} className="gh-legend-box" data-level={lvl} aria-hidden="true" />
+                      ))}
+                      <span>More</span>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="gh-contrib-fallback">
+                  <p>
+                    Live contribution graph data could not be retrieved right now. View the verified contribution calendar on GitHub or enable server-side GraphQL caching.
+                  </p>
+                  <a
+                    href={profile.html_url || PROFILE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-secondary"
+                  >
+                    <span>View Calendar on GitHub</span>
+                    <ExternalLink size={13} aria-hidden="true" />
+                  </a>
+                </div>
               )}
+            </Motion.div>
 
+            {/* C. Programming Language Distribution */}
+            {languages?.items?.length > 0 && (
+              <Motion.div
+                className="gh-lang-card"
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.45, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <div className="gh-lang-head">
+                  <h3 className="gh-block-title">Languages Used</h3>
+                  <span className="gh-lang-scope">
+                    {languages.method === 'repo-size'
+                      ? `Primary language composition across ${languages.repoCount} non-fork public repositories`
+                      : `Byte composition across ${languages.repoCount} non-fork public repositories`}
+                  </span>
+                </div>
+
+                <div className="gh-lang-bar" role="img" aria-label="Repository language byte composition">
+                  {languages.items.map((lang, idx) => (
+                    <Motion.span
+                      key={lang.name}
+                      className="gh-lang-segment"
+                      style={{
+                        width: `${lang.percent}%`,
+                        backgroundColor: getLangColor(lang.name),
+                      }}
+                      initial={{ scaleX: 0 }}
+                      whileInView={{ scaleX: 1 }}
+                      viewport={{ once: true }}
+                      transition={{
+                        duration: 0.5,
+                        delay: idx * 0.05,
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
+                      title={`${lang.name}: ${lang.percent}%`}
+                    />
+                  ))}
+                </div>
+
+                <ul className="gh-lang-legend">
+                  {languages.items.map((lang) => (
+                    <li key={lang.name} className="gh-lang-legend-item">
+                      <span
+                        className="gh-lang-dot"
+                        style={{ backgroundColor: getLangColor(lang.name) }}
+                        aria-hidden="true"
+                      />
+                      <span className="gh-lang-name">{lang.name}</span>
+                      <span className="gh-lang-pct">{lang.percent}%</span>
+                    </li>
+                  ))}
+                </ul>
+              </Motion.div>
+            )}
+
+            {/* D. Selected Repositories (2-column grid, direct external links) */}
+            {selectedRepos.length > 0 && (
+              <div className="gh-repos-section">
+                <div className="gh-repos-head">
+                  <h3 className="gh-block-title">Selected Repositories</h3>
+                </div>
+
+                <div className="gh-repos-grid">
+                  {selectedRepos.map((repo, idx) => (
+                    <Motion.article
+                      key={repo.id}
+                      className="gh-repo-card"
+                      initial={{ opacity: 0, y: 16 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.15 }}
+                      transition={{
+                        duration: 0.42,
+                        delay: idx * 0.06,
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
+                    >
+                      <div className="gh-repo-top">
+                        <div className="gh-repo-title-wrap">
+                          <BookMarked size={15} className="gh-repo-icon" aria-hidden="true" />
+                          <a
+                            href={repo.html_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="gh-repo-name"
+                          >
+                            {repo.displayName}
+                          </a>
+                        </div>
+
+                        <a
+                          href={repo.html_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="gh-repo-ext"
+                          aria-label={`Open ${repo.displayName} on GitHub`}
+                        >
+                          <ExternalLink size={14} aria-hidden="true" />
+                        </a>
+                      </div>
+
+                      <p className="gh-repo-desc">{repo.summary}</p>
+
+                      <div className="gh-repo-foot">
+                        {repo.language && (
+                          <span className="gh-repo-lang">
+                            <span
+                              className="gh-lang-dot"
+                              style={{ backgroundColor: getLangColor(repo.language) }}
+                              aria-hidden="true"
+                            />
+                            {repo.language}
+                          </span>
+                        )}
+
+                        {repo.stargazers_count > 0 && (
+                          <span className="gh-repo-metric">
+                            <Star size={12} aria-hidden="true" />
+                            {repo.stargazers_count}
+                          </span>
+                        )}
+
+                        {repo.forks_count > 0 && (
+                          <span className="gh-repo-metric">
+                            <GitFork size={12} aria-hidden="true" />
+                            {repo.forks_count}
+                          </span>
+                        )}
+
+                        <span className="gh-repo-updated">
+                          Updated {formatUpdatedDate(repo.pushed_at || repo.updated_at)}
+                        </span>
+                      </div>
+                    </Motion.article>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* E. View Full GitHub Profile Footer Action */}
+            <div className="gh-footer-cta">
+              <a
+                href={profile.html_url || PROFILE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-secondary gh-full-btn"
+              >
+                <span>View Full GitHub Profile</span>
+                <ExternalLink size={14} aria-hidden="true" />
+              </a>
             </div>
-          )}
-        </div>
-
-        {/* Footer CTA */}
-        <div className={`gh-footer-cta${mainVis ? ' vis' : ''}`}>
-          <a
-            href={`https://github.com/${GITHUB_USER}`}
-            target="_blank" rel="noreferrer"
-            className="gh-profile-link"
-          >
-            <i className="fab fa-github" />
-            <span>View Full GitHub Profile</span>
-            <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-              <path d="M1 11L11 1M11 1H4M11 1v7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </a>
-        </div>
-
+          </div>
+        )}
       </div>
     </section>
-  )
-}
-
-/* ── Profile Card ─────────────────────────────────────────── */
-function ProfileCard({ profile }) {
-  const ref = useRef(null)
-  useTilt({ max: 5, scale: 1.01, glare: true, maxGlare: 0.08 }, ref)
-
-  const since = new Date(profile.created_at).getFullYear()
-
-  return (
-    <div ref={ref} className="gh-profile-card">
-      <div className="gh-avatar-wrap">
-        <img src={profile.avatar_url} alt={profile.name} className="gh-avatar" />
-        <div className="gh-avatar-ring" />
-      </div>
-      <div className="gh-profile-info">
-        <div className="gh-profile-name">
-          {profile.name || profile.login}
-          <span className="gh-profile-login">@{profile.login}</span>
-        </div>
-        {profile.bio && <p className="gh-profile-bio">{profile.bio}</p>}
-      </div>
-      <div className="gh-profile-stats">
-        <div className="gh-pstat">
-          <span className="gh-pstat-val">{profile.public_repos}</span>
-          <span className="gh-pstat-lbl">Repos</span>
-        </div>
-        <div className="gh-pstat-div" />
-        <div className="gh-pstat">
-          <span className="gh-pstat-val">{profile.followers}</span>
-          <span className="gh-pstat-lbl">Followers</span>
-        </div>
-        <div className="gh-pstat-div" />
-        <div className="gh-pstat">
-          <span className="gh-pstat-val">{profile.following}</span>
-          <span className="gh-pstat-lbl">Following</span>
-        </div>
-        <div className="gh-pstat-div" />
-        <div className="gh-pstat">
-          <span className="gh-pstat-val">{since}</span>
-          <span className="gh-pstat-lbl">On GitHub</span>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-
-/* ── Repo Card ────────────────────────────────────────────── */
-function RepoCard({ repo, active, onSelect }) {
-  const ref = useRef(null)
-  useTilt({ max: 7, scale: 1.015, glare: true, maxGlare: 0.1 }, ref)
-
-  return (
-    <div
-      ref={ref}
-      className={`gh-repo-card${active ? ' active' : ''}`}
-      onClick={onSelect}
-      style={{ '--repo-c': getLangColor(repo.language) }}
-    >
-      <div className="gh-repo-bar" />
-      <div className="gh-repo-top">
-        <i className="fas fa-code-branch gh-repo-icon" />
-        <span className="gh-repo-visibility">{repo.private ? 'PRIVATE' : 'PUBLIC'}</span>
-      </div>
-      <h4 className="gh-repo-name">{repo.name}</h4>
-      <p className="gh-repo-desc">{repo.description || 'No description provided.'}</p>
-      <div className="gh-repo-foot">
-        {repo.language && (
-          <span className="gh-lang">
-            <span className="gh-lang-dot" style={{ background: getLangColor(repo.language) }} />
-            {repo.language}
-          </span>
-        )}
-        <span className="gh-stars"><i className="fas fa-star" /> {repo.stargazers_count}</span>
-        <span className="gh-forks"><i className="fas fa-code-branch" /> {repo.forks_count}</span>
-      </div>
-    </div>
-  )
-}
-
-/* ── Repo Detail Expanded ─────────────────────────────────── */
-function RepoDetail({ repo }) {
-  const updated = new Date(repo.updated_at).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' })
-
-  return (
-    <div className="gh-repo-detail">
-      <div className="gh-detail-header">
-        <span className="gh-detail-title">
-          <i className="fas fa-folder-open" /> {repo.name}
-        </span>
-        <a
-          href={repo.html_url}
-          target="_blank"
-          rel="noreferrer"
-          className="gh-detail-open"
-          onClick={e => e.stopPropagation()}
-        >
-          <i className="fas fa-external-link-alt" /> Open Repo
-        </a>
-      </div>
-      <div className="gh-detail-meta">
-        <span><i className="fas fa-clock" /> Updated {updated}</span>
-        {repo.language && (
-          <span>
-            <span className="gh-lang-dot" style={{ background: getLangColor(repo.language) }} />
-            {repo.language}
-          </span>
-        )}
-        <span><i className="fas fa-star" /> {repo.stargazers_count} stars</span>
-        <span><i className="fas fa-code-branch" /> {repo.forks_count} forks</span>
-        {repo.license && <span><i className="fas fa-balance-scale" /> {repo.license.spdx_id}</span>}
-      </div>
-      {repo.description && <p className="gh-detail-desc">{repo.description}</p>}
-      {repo.topics?.length > 0 && (
-        <div className="gh-detail-topics">
-          {repo.topics.map(t => <span key={t} className="gh-topic">{t}</span>)}
-        </div>
-      )}
-    </div>
   )
 }

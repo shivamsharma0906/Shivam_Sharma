@@ -1,0 +1,95 @@
+[
+  {
+    "id": "upasthiti",
+    "name": "Upasthiti",
+    "category": "Full-Stack AI Academic Platform",
+    "flagship": true,
+    "status": "Active Development (v3.0)",
+    "description": "Institutional attendance and academic operations platform built with React, Express, PostgreSQL, and a FastAPI microservice delivering rotating QR sessions, role-based portals, deterministic attendance analytics, and hybrid RAG academic assistance.",
+    "problem": "Educational institutions juggle manual attendance registers, fragmented student timetables, and generic AI tools that hallucinate attendance math or expose sensitive academic records.",
+    "contribution": "Architected and built the React + TypeScript role portals, Express JWT/RBAC gateway, Prisma PostgreSQL schema, FastAPI Hybrid RAG microservice, and automated verification suite.",
+    "features": [
+      "Cryptographically rotating QR sessions with JWT and role-based portal access",
+      "Student, faculty, and admin workspaces persisted on PostgreSQL via Prisma ORM",
+      "Hybrid RAG (FAISS CPU embeddings + BM25 RRF fusion) returning chunk-level citations",
+      "Google Gemini synthesis decoupled from deterministic Python attendance calculations",
+      "Document Q&A supporting PDF, DOCX, TXT, and Markdown uploads plus quiz and study planner tools"
+    ],
+    "technologies": ["React 18", "TypeScript", "Vite", "Tailwind CSS", "Node.js", "Express", "Prisma ORM", "PostgreSQL", "Python FastAPI", "FAISS", "rank-bm25", "paraphrase-multilingual-MiniLM-L12-v2", "Google Gemini API"],
+    "architecture": {
+      "frontend": "React 18, TypeScript, Vite, Tailwind CSS, shadcn/ui, TanStack Query, Recharts, html5-qrcode",
+      "backendGateway": "Node.js Express gateway with JWT + bcryptjs RBAC, sliding-window rate limits, PII scrubbing, and X-AI-Service-Secret service signing",
+      "database": "PostgreSQL 15+ via Prisma ORM with atomic mutex JSON fallback",
+      "aiMicroservice": "Python FastAPI + Uvicorn combining CPU FAISS (IndexFlatIP) cosine retrieval with BM25Okapi lexical scoring fused via Reciprocal Rank Fusion (RRF), deterministic Python attendance math tools, and Google Gemini gemini-3.1-flash-lite generation"
+    },
+    "challenges": [
+      "Eliminated LLM arithmetic hallucinations by routing all attendance percentages and missable class math through deterministic Python tools.",
+      "Supported Hinglish and multilingual queries on CPU via MiniLM embeddings + BM25 RRF fusion with an abstention gate when retrieval evidence is weak.",
+      "Enforced strict institutional data isolation by validating JWTs on the Express gateway instead of trusting browser user IDs."
+    ],
+    "verifiedTestingNotes": "29/29 automated tests passing (21 Vitest/Supertest + 8 Pytest); sample evaluation corpus achieved 100% Recall@5 across 65 benchmark queries at 42.87ms avg latency over 1,083 synthetic profiles.",
+    "githubUrl": "https://github.com/shivamsharma0906/Upasthiti",
+    "liveUrl": "https://upasthiti-gamma.vercel.app/",
+    "portfolioSectionAnchor": "#projects",
+    "hasCaseStudy": true
+  },
+  {
+    "id": "juntoz",
+    "name": "Juntoz",
+    "category": "Digital Marketing Agency Website",
+    "flagship": false,
+    "status": "Deployed Production Site",
+    "description": "Agency website built with React, Vite, Tailwind CSS, and Framer Motion to structure marketing service funnels, specialty pages, case studies, and interactive client consultation flows.",
+    "problem": "Service-led marketing agencies need clear multi-service positioning and direct consultation entry points across desktop and mobile.",
+    "contribution": "Built responsive React frontend views, routing structure across specialty/case-study pages, Zod-validated enquiry forms, and interactive funnel transitions.",
+    "features": [
+      "Structured multi-page React Router architecture for services, industries, and case studies",
+      "Interactive consultation and onboarding enquiry flows backed by Zod schema validation",
+      "Choreographed UI sections built with Framer Motion, GSAP, and Lenis"
+    ],
+    "technologies": ["React", "Vite", "Tailwind CSS", "Framer Motion", "GSAP"],
+    "githubUrl": "https://github.com/shivamsharma0906/Juntoz",
+    "liveUrl": "https://juntoz-phi.vercel.app/",
+    "portfolioSectionAnchor": "#projects",
+    "hasCaseStudy": false
+  },
+  {
+    "id": "navya",
+    "name": "Navya",
+    "category": "E-Commerce Web Application",
+    "flagship": false,
+    "status": "Deployed Web Storefront",
+    "description": "Client-side audio and electronics storefront developed with React, Zustand, and Firebase Auth featuring category filters, smart search, persistent carts, 3D product viewers, and simulated checkout.",
+    "problem": "Online catalogs need responsive state synchronization across product filtering, multi-view detail pages, persistent carts, and authenticated sessions.",
+    "contribution": "Built React storefront pages, centralized Zustand cart/wishlist stores, Firebase authentication context, interactive 3D viewer integration, and simulated checkout.",
+    "features": [
+      "Product browsing, category filtering, collections, and instant search navigation",
+      "Zustand-powered slide-over shopping cart drawer, persisted state, and simulated multi-step checkout",
+      "Firebase authentication integration and interactive Three.js product views"
+    ],
+    "technologies": ["React", "Zustand", "Firebase", "Tailwind CSS", "Three.js"],
+    "githubUrl": "https://github.com/shivamsharma0906/Navya",
+    "liveUrl": "https://navya-kohl.vercel.app/",
+    "portfolioSectionAnchor": "#projects",
+    "hasCaseStudy": false
+  },
+  {
+    "id": "liftfit",
+    "name": "Lift & Fit",
+    "category": "Fitness Web Application",
+    "flagship": false,
+    "status": "Deployed Client Interface",
+    "description": "Fitness brand web application written in TypeScript and React featuring structured training programs, trainer showcases, membership pricing cards, workout metrics charts, and Framer Motion transitions.",
+    "problem": "Independent fitness studios need clear interactive program discovery and membership breakdowns without cluttered navigation.",
+    "contribution": "Developed modular TypeScript sections for training programs, diet plans, trainer profiles, membership tiers, and Recharts visual workout progress views.",
+    "features": [
+      "Modular sections covering training programs, diet plans, trainer profiles, and membership tiers",
+      "Interactive tilted cards and Recharts-based workout/diet visualization components"
+    ],
+    "technologies": ["React", "TypeScript", "Vite", "Framer Motion", "Recharts"],
+    "githubUrl": "https://github.com/shivamsharma0906/Gym-website",
+    "liveUrl": "https://liftandfit.vercel.app/",
+    "portfolioSectionAnchor": "#projects",
+    "hasCaseStudy": false
+  }
+]

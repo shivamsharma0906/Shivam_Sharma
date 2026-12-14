@@ -1,295 +1,215 @@
-import { useEffect, useRef, useState } from 'react'
-import { useTilt } from '../hooks/useTilt'
+import { motion as Motion } from 'framer-motion'
+import { Brain, Network, Eye, Sparkles, Code2, ArrowUpRight } from 'lucide-react'
 import './AiMlExpertise.css'
 
-/* ─── Data ─────────────────────────────────────────────────────── */
-const CAPABILITIES = [
+/* Distinct interactive conceptual SVG visual for each Focus domain */
+function FocusVisual({ id }) {
+  switch (id) {
+    case 'machine-learning':
+      return (
+        <div className="focus-visual" aria-hidden="true">
+          <svg viewBox="0 0 220 76" fill="none">
+            <line x1="12" y1="64" x2="208" y2="64" stroke="var(--text-muted)" strokeOpacity="0.28" />
+            <line x1="12" y1="12" x2="12" y2="64" stroke="var(--text-muted)" strokeOpacity="0.28" />
+            <path className="fv-curve" d="M18 56 C62 50, 118 32, 200 14" stroke="var(--accent-cyan)" strokeWidth="1.9" strokeLinecap="round" />
+            {[
+              [30, 56], [56, 46], [82, 50], [108, 36], [134, 34], [162, 20], [190, 18],
+            ].map(([cx, cy], idx) => (
+              <circle
+                key={idx}
+                className="fv-node"
+                cx={cx}
+                cy={cy}
+                r="3.2"
+                fill={idx % 2 === 0 ? 'var(--accent-cyan)' : 'var(--accent-violet)'}
+                style={{ animationDelay: `${idx * 0.25}s` }}
+              />
+            ))}
+          </svg>
+        </div>
+      )
+    case 'deep-learning':
+      return (
+        <div className="focus-visual" aria-hidden="true">
+          <svg viewBox="0 0 220 76" fill="none">
+            {[20, 38, 56].map((y1) =>
+              [16, 38, 60].map((y2) => (
+                <line key={`a-${y1}-${y2}`} x1="36" y1={y1} x2="110" y2={y2} stroke="var(--accent-cyan)" strokeOpacity="0.28" strokeWidth="1" />
+              ))
+            )}
+            {[16, 38, 60].map((y1) =>
+              [26, 50].map((y2) => (
+                <line key={`b-${y1}-${y2}`} x1="110" y1={y1} x2="184" y2={y2} stroke="var(--accent-violet)" strokeOpacity="0.34" strokeWidth="1" />
+              ))
+            )}
+            {[20, 38, 56].map((y, idx) => (
+              <circle key={`in-${y}`} className="fv-node" cx="36" cy={y} r="4.2" fill="var(--svg-node-bg)" stroke="var(--accent-cyan)" strokeWidth="1.5" style={{ animationDelay: `${idx * 0.2}s` }} />
+            ))}
+            {[16, 38, 60].map((y, idx) => (
+              <circle key={`hid-${y}`} className="fv-node" cx="110" cy={y} r="4.5" fill="var(--svg-node-bg)" stroke="var(--accent-violet)" strokeWidth="1.5" style={{ animationDelay: `${0.3 + idx * 0.2}s` }} />
+            ))}
+            {[26, 50].map((y, idx) => (
+              <circle key={`out-${y}`} className="fv-node" cx="184" cy={y} r="4.5" fill="var(--accent-cyan)" style={{ animationDelay: `${0.6 + idx * 0.25}s` }} />
+            ))}
+          </svg>
+        </div>
+      )
+    case 'computer-vision':
+      return (
+        <div className="focus-visual" aria-hidden="true">
+          <svg viewBox="0 0 220 76" fill="none">
+            <path d="M52 20 V12 H64 M156 12 H168 V20 M52 56 V64 H64 M156 64 H168 V56" stroke="var(--accent-cyan)" strokeWidth="1.6" strokeLinecap="round" />
+            <rect x="74" y="18" width="72" height="40" rx="3" stroke="var(--accent-violet)" strokeWidth="1.3" strokeDasharray="4 3" />
+            <circle cx="110" cy="38" r="10" stroke="var(--accent-cyan)" strokeWidth="1.3" strokeOpacity="0.78" />
+            <circle className="fv-node" cx="110" cy="38" r="3" fill="var(--accent-cyan)" />
+            <line className="fv-scan" x1="56" y1="38" x2="164" y2="38" stroke="var(--accent-cyan)" strokeOpacity="0.65" strokeWidth="1.2" />
+          </svg>
+        </div>
+      )
+    case 'generative-ai':
+      return (
+        <div className="focus-visual" aria-hidden="true">
+          <svg viewBox="0 0 220 76" fill="none">
+            <rect x="16" y="24" width="46" height="28" rx="4" fill="var(--cyan-dim)" stroke="var(--accent-cyan)" strokeOpacity="0.55" />
+            <rect x="86" y="14" width="48" height="48" rx="5" fill="var(--violet-dim)" stroke="var(--accent-violet)" strokeOpacity="0.7" />
+            <rect x="158" y="24" width="46" height="28" rx="4" fill="var(--cyan-dim)" stroke="var(--status-success)" strokeOpacity="0.65" />
+            <path className="fv-curve" d="M62 38 H86 M134 38 H158" stroke="var(--accent-cyan)" strokeWidth="1.5" strokeDasharray="3 3" />
+            <circle className="fv-node" cx="110" cy="38" r="5" fill="var(--accent-cyan)" />
+            <circle cx="39" cy="38" r="2.5" fill="var(--accent-cyan)" />
+            <circle cx="181" cy="38" r="2.5" fill="var(--status-success)" />
+          </svg>
+        </div>
+      )
+    default:
+      return (
+        <div className="focus-visual" aria-hidden="true">
+          <svg viewBox="0 0 220 76" fill="none">
+            <rect x="16" y="16" width="54" height="44" rx="4" fill="var(--cyan-dim)" stroke="var(--accent-cyan)" strokeOpacity="0.52" />
+            <rect x="86" y="20" width="48" height="36" rx="4" fill="var(--violet-dim)" stroke="var(--accent-violet)" strokeOpacity="0.62" />
+            <ellipse cx="176" cy="26" rx="22" ry="7" fill="var(--cyan-dim)" stroke="var(--accent-cyan)" strokeOpacity="0.58" />
+            <path d="M154 26 V50 C154 54 198 54 198 50 V26" stroke="var(--accent-cyan)" strokeOpacity="0.58" />
+            <path className="fv-curve" d="M70 38 H86 M134 38 H154" stroke="var(--accent-cyan)" strokeWidth="1.5" />
+            <line x1="24" y1="26" x2="62" y2="26" stroke="var(--accent-cyan)" strokeOpacity="0.4" />
+          </svg>
+        </div>
+      )
+  }
+}
+
+const FOCUS_AREAS = [
   {
-    num: '01', icon: 'fas fa-brain', color: '#00f0ff',
+    id: 'machine-learning',
     title: 'Machine Learning',
-    tag: 'PREDICTIVE INTELLIGENCE',
-    desc: 'Designing end-to-end ML pipelines — from raw data preprocessing and feature engineering to training, evaluating, and deploying predictive models at scale.',
-    points: [
-      'Supervised & unsupervised learning models',
-      'Regression, classification & anomaly detection',
-      'Hyperparameter tuning & cross-validation',
-      'Model interpretability & deployment-ready pipelines',
-    ],
-    tools: ['Scikit-learn', 'Pandas', 'NumPy', 'Matplotlib', 'XGBoost'],
+    desc: 'Exploring data preprocessing, feature engineering, predictive modelling and model evaluation to better understand how data can support decision-making.',
+    technologies: ['Python', 'Scikit-learn', 'Pandas'],
+    icon: Brain,
+    relatedProject: null,
   },
   {
-    num: '02', icon: 'fas fa-network-wired', color: '#00ff88',
+    id: 'deep-learning',
     title: 'Deep Learning',
-    tag: 'NEURAL ARCHITECTURES',
-    desc: 'Designing and training deep neural networks — CNNs, RNNs, Transformers — for complex vision and sequence tasks, with a focus on transfer learning & efficiency.',
-    points: [
-      'CNN / RNN / Transformer architectures',
-      'Transfer learning & fine-tuning pre-trained models',
-      'Model quantization & performance optimization',
-      'Custom training loops and loss engineering',
-    ],
-    tools: ['PyTorch', 'TensorFlow', 'Keras', 'CUDA', 'ONNX'],
+    desc: 'Learning neural network architectures, training techniques and optimization methods through practical experimentation.',
+    technologies: ['PyTorch', 'TensorFlow', 'NumPy'],
+    icon: Network,
+    relatedProject: null,
   },
   {
-    num: '03', icon: 'fas fa-eye', color: '#a855f7',
+    id: 'computer-vision',
     title: 'Computer Vision',
-    tag: 'VISUAL AI SYSTEMS',
-    desc: 'Building real-time perception systems — object detection, segmentation, and medical imaging — with high-accuracy inference pipelines and robust augmentation strategies.',
-    points: [
-      'Real-time object detection with YOLOv8',
-      'Image classification & semantic segmentation',
-      'Medical & satellite imagery analysis',
-      'OpenCV-based preprocessing & augmentation',
-    ],
-    tools: ['OpenCV', 'YOLOv8', 'PIL/Pillow', 'Albumentations', 'Detectron2'],
+    desc: 'Exploring image processing, object detection and optical character recognition to understand how machines interpret visual information.',
+    technologies: ['OpenCV', 'Python'],
+    icon: Eye,
+    relatedProject: null,
   },
   {
-    num: '04', icon: 'fas fa-robot', color: '#ffb800',
-    title: 'Generative AI & LLMs',
-    tag: 'LANGUAGE MODEL SYSTEMS',
-    desc: 'Building production-grade LLM applications — RAG pipelines, intelligent agents, and conversational AI — powered by OpenAI, open-source LLMs, and vector databases.',
-    points: [
-      'Retrieval-Augmented Generation (RAG) systems',
-      'LangChain agents & tool-calling workflows',
-      'Vector store integration (Chroma, FAISS)',
-      'Fine-tuning & prompt engineering for domain tasks',
-    ],
-    tools: ['LangChain', 'OpenAI API', 'Chroma', 'FAISS', 'Streamlit'],
+    id: 'generative-ai',
+    title: 'Generative AI',
+    desc: 'Experimenting with large language models, prompt engineering and retrieval-augmented generation for AI-powered applications.',
+    technologies: ['LangChain', 'LLMs', 'RAG'],
+    icon: Sparkles,
+    relatedProject: null,
   },
   {
-    num: '05', icon: 'fas fa-code', color: '#38bdf8',
-    title: 'Full-Stack Web',
-    tag: 'MODERN WEB ENGINEERING',
-    desc: 'Shipping fast, responsive, and visually premium full-stack applications — from Next.js frontends with micro-animations to scalable Node/Express APIs and NoSQL backends.',
-    points: [
-      'React.js & Next.js responsive frontends',
-      'RESTful & GraphQL API design with Node/Express',
-      'MongoDB, Firebase & PostgreSQL integrations',
-      'Premium UI/UX with animations & glassmorphism',
-    ],
-    tools: ['React.js', 'Next.js', 'Node.js', 'MongoDB', 'Firebase'],
-  },
-  {
-    num: '06', icon: 'fas fa-database', color: '#ff6b6b',
-    title: 'Data & DevOps',
-    tag: 'INFRASTRUCTURE & PIPELINES',
-    desc: 'Architecting scalable data pipelines, containerized deployments, and cloud infrastructure — ensuring AI models and web applications run reliably at any scale.',
-    points: [
-      'ETL pipeline design & automation',
-      'Docker containerization & Linux workflows',
-      'Cloud deployment on Vercel, Render & AWS',
-      'CI/CD pipelines & Git-based team workflows',
-    ],
-    tools: ['Docker', 'SQL / NoSQL', 'Vercel', 'AWS', 'Linux CLI'],
+    id: 'full-stack-development',
+    title: 'Full-Stack Development',
+    desc: 'Building and deploying responsive web applications for businesses and personal projects, from frontend interfaces to backend integration.',
+    technologies: ['React', 'Node.js', 'Firebase'],
+    icon: Code2,
+    relatedProject: null,
   },
 ]
 
-/* ─── Reveal hook ───────────────────────────────────────────────── */
-function useReveal(ref, threshold = 0.08) {
-  const [vis, setVis] = useState(false)
-  useEffect(() => {
-    const el = ref?.current
-    if (!el) return
-    const obs = new IntersectionObserver(
-      ([e]) => { if (e.isIntersecting) { setVis(true); obs.disconnect() } },
-      { threshold }
-    )
-    obs.observe(el)
-    return () => obs.disconnect()
-  }, [ref, threshold])
-  return vis
-}
-
-/* ─── Main Component ────────────────────────────────────────────── */
 export default function AiMlExpertise() {
-  const [active, setActive] = useState(0)
-  const [animKey, setAnimKey] = useState(0)
-  const headRef   = useRef(null)
-  const dashboardRef = useRef(null)
-  const headVis   = useReveal(headRef, 0.06)
-  const dashboardVis = useReveal(dashboardRef, 0.04)
-
-  useTilt({ max: 3, scale: 1.005, glare: true, maxGlare: 0.05 }, dashboardRef)
-
-  const selectCap = (i) => {
-    if (i === active) return
-    setActive(i)
-    setAnimKey(k => k + 1)
-  }
-
-  const cap = CAPABILITIES[active]
-
   return (
     <section id="ai-ml-expertise">
-      <div className="aiml-container">
-
-        {/* Header */}
-        <div ref={headRef} className="aiml-header-wrap">
-          <p className={`aiml-eyebrow${headVis ? ' vis' : ''}`}>
-            <span className="eyebrow-line" />
-            Specialization &amp; Capabilities
-          </p>
-          <h2 className={`aiml-title${headVis ? ' vis' : ''}`}>
-            Built to <em>Engineer.</em>
-          </h2>
-          <p className={`aiml-subtitle${headVis ? ' vis' : ''}`}>
-            An integrated console mapping my engineering capability domains, technical stacks, and practical outcomes.
-          </p>
-        </div>
-
-        {/* Integrated Sci-Fi Console Dashboard */}
-        <div
-          ref={dashboardRef}
-          className={`aiml-console-dashboard${dashboardVis ? ' vis' : ''}`}
-          style={{ '--console-c': cap.color }}
+      <div className="focus-container">
+        <Motion.div
+          className="focus-header"
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.25 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         >
-          {/* Decorative Corner Brackets */}
-          <div className="console-corner top-left" />
-          <div className="console-corner top-right" />
-          <div className="console-corner bottom-left" />
-          <div className="console-corner bottom-right" />
-
-          {/* Console Header Bar */}
-          <div className="console-header-bar">
-            <div className="console-header-left">
-              <span className="console-dot-blink" />
-              <span className="console-header-text">SYSTEM STATUS: OPERATIONAL // CAPABILITY_CONSOLE</span>
-            </div>
-            <div className="console-header-right">
-              <span>REF_ID: SHIVAM_0906</span>
-            </div>
+          <div className="focus-header-left">
+            <p className="focus-eyebrow">Current Interests</p>
+            <h2 className="focus-title">
+              Areas of <span className="focus-title-accent">Focus.</span>
+            </h2>
           </div>
+          <p className="focus-subtitle">
+            The areas I&apos;m actively exploring through coursework, experimentation and hands-on development.
+          </p>
+        </Motion.div>
 
-          <div className="console-main-split">
-            
-            {/* Left Console Panel — Interactive Menu */}
-            <div className="console-sidebar">
-              <div className="console-menu-list">
-                {CAPABILITIES.map((c, i) => (
-                  <button
-                    key={c.num}
-                    className={`console-menu-btn${active === i ? ' active' : ''}`}
-                    style={{ '--cap-c': c.color }}
-                    onClick={() => selectCap(i)}
-                  >
-                    <div className="menu-btn-glow" />
-                    <span className="menu-num">{c.num}</span>
-                    <div className="menu-details">
-                      <span className="menu-title">{c.title}</span>
-                      <span className="menu-tag">{c.tag}</span>
-                    </div>
-                    <div className="menu-icon">
-                      <i className={c.icon} />
-                    </div>
-                  </button>
-                ))}
-              </div>
+        <div className="focus-grid">
+          {FOCUS_AREAS.map((area, index) => {
+            const Icon = area.icon
+            const projectUrl = area.relatedProject?.url
 
-              {/* Sidebar Stats Strip */}
-              <div className="console-stats-row">
-                <div className="console-stat-box">
-                  <span className="c-stat-val">6+</span>
-                  <span className="c-stat-lbl">DOMAINS</span>
+            return (
+              <Motion.article
+                key={area.id}
+                className="focus-card"
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.14 }}
+                transition={{ duration: 0.48, delay: index * 0.06, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <div className="focus-card-top">
+                  <span className="focus-icon-wrap" aria-hidden="true">
+                    <Icon size={18} strokeWidth={1.65} />
+                  </span>
+                  {projectUrl && (
+                    <a
+                      href={projectUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="focus-project-link"
+                      aria-label={`View ${area.relatedProject.label || area.title} project`}
+                    >
+                      <span>{area.relatedProject.label || 'Project'}</span>
+                      <ArrowUpRight size={14} strokeWidth={1.75} aria-hidden="true" />
+                    </a>
+                  )}
                 </div>
-                <div className="console-stat-sep" />
-                <div className="console-stat-box">
-                  <span className="c-stat-val">25+</span>
-                  <span className="c-stat-lbl">TECHS</span>
+
+                <FocusVisual id={area.id} />
+
+                <h3 className="focus-card-title">{area.title}</h3>
+                <p className="focus-card-desc">{area.desc}</p>
+
+                <div className="focus-tags" aria-label={`${area.title} technologies`}>
+                  {area.technologies.map((tech) => (
+                    <span key={tech} className="focus-tag">
+                      {tech}
+                    </span>
+                  ))}
                 </div>
-                <div className="console-stat-sep" />
-                <div className="console-stat-box">
-                  <span className="c-stat-val">5+</span>
-                  <span className="c-stat-lbl">PROJECTS</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Vertical Glowing Divider Line */}
-            <div className="console-divider-line" />
-
-            {/* Right Console Panel — Capability Details */}
-            <div className="console-details-pane">
-              <DetailView key={animKey} cap={cap} />
-            </div>
-
-          </div>
+              </Motion.article>
+            )
+          })}
         </div>
-
       </div>
     </section>
-  )
-}
-
-/* ─── Detail View Component ─────────────────────────────────────── */
-function DetailView({ cap }) {
-  return (
-    <div className="console-detail-content" style={{ '--cap-c': cap.color }}>
-      {/* Detail Panel Background Glow */}
-      <div className="detail-glow-blob" />
-
-      {/* Pane Title Card */}
-      <div className="pane-head-row">
-        <div className="pane-title-wrap">
-          <div className="pane-meta-top">
-            <span className="pane-icon-mini"><i className={cap.icon} aria-hidden="true" /></span>
-            <span className="pane-domain-tag">{cap.tag}</span>
-          </div>
-          <h3 className="pane-title">{cap.title}</h3>
-        </div>
-        <div className="pane-title-right">
-          <span className="pane-large-num">CAP_{cap.num}</span>
-        </div>
-      </div>
-
-      {/* Description */}
-      <p className="pane-desc">{cap.desc}</p>
-
-      {/* Key Focus points */}
-      <div className="pane-section">
-        <span className="pane-section-lbl">
-          <i className="fas fa-microchip" /> CORE COMPETENCIES
-        </span>
-        <ul className="pane-points-list">
-          {cap.points.map((p, i) => (
-            <li
-              key={p}
-              className="pane-point"
-              style={{ animationDelay: `${i * 0.06}s` }}
-            >
-              <span className="point-indicator-dot" />
-              <span className="point-text">{p}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      {/* Tech Stack tags */}
-      <div className="pane-section">
-        <span className="pane-section-lbl">
-          <i className="fas fa-layer-group" /> TECHNICAL STACK
-        </span>
-        <div className="pane-tech-tags">
-          {cap.tools.map((t, i) => (
-            <span
-              key={t}
-              className="pane-tech-tag"
-              style={{ animationDelay: `${0.25 + i * 0.05}s` }}
-            >
-              {t}
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {/* Action CTA */}
-      <a
-        href="#projects"
-        className="pane-action-cta"
-        onClick={(e) => { e.preventDefault(); document.querySelector('#projects')?.scrollIntoView({ behavior: 'smooth' }) }}
-      >
-        <span>View Related Projects</span>
-        <i className="fas fa-arrow-right cta-arrow" />
-      </a>
-    </div>
   )
 }

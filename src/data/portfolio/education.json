@@ -1,0 +1,25 @@
+{
+  "current": {
+    "degree": "B.Tech in Computer Science & Engineering (Artificial Intelligence and Machine Learning)",
+    "institution": "Techno Main Salt Lake",
+    "location": "Kolkata, India",
+    "startYear": "2024",
+    "expectedGraduation": "2028 (Expected)",
+    "currentStanding": "Third-year student",
+    "description": "Pursuing a specialization in Artificial Intelligence and Machine Learning with an academic focus on software engineering, algorithms, and intelligent systems.",
+    "relevantCoursework": [
+      "Data Structures & Algorithms",
+      "Object-Oriented Programming",
+      "Operating Systems",
+      "Database Management Systems",
+      "Machine Learning",
+      "Computer Networks"
+    ]
+  },
+  "prior": {
+    "level": "Higher Secondary (Class 12)",
+    "institution": "Shree Jain Vidyalaya",
+    "location": "Kolkata, India",
+    "year": "2024"
+  }
+}

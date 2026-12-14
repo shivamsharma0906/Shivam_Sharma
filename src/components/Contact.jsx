@@ -1,41 +1,16 @@
-import { useState, useEffect, useRef } from 'react'
-import { useTilt } from '../hooks/useTilt'
-import './Contact.css';
+import { useState } from 'react'
+import { motion as Motion } from 'framer-motion'
+import { GitHubIcon, LinkedInIcon, InstagramIcon } from './BrandIcons'
+import './Contact.css'
 
-/* ─── Reveal hook ─────────────────────────────────────────────────────── */
-function useReveal(ref, threshold = 0.1) {
-  const [vis, setVis] = useState(false)
-  useEffect(() => {
-    const el = ref?.current
-    if (!el) return
-    const obs = new IntersectionObserver(
-      ([e]) => { if (e.isIntersecting) { setVis(true); obs.disconnect() } },
-      { threshold }
-    )
-    obs.observe(el)
-    return () => obs.disconnect()
-  }, [ref, threshold])
-  return vis
-}
-
-/* ─── Component ───────────────────────────────────────────────────────── */
 export default function Contact() {
-  const [name,     setName]     = useState('')
-  const [email,    setEmail]    = useState('')
-  const [message,  setMessage]  = useState('')
-  const [loading,  setLoading]  = useState(false)
-  const [status,   setStatus]   = useState(null)
-  const [copied,   setCopied]   = useState(false)
-
-  const headRef  = useRef(null)
-  const infoRef  = useRef(null)
-  const formRef  = useRef(null)
-  const headVis  = useReveal(headRef, 0.08)
-  const infoVis  = useReveal(infoRef, 0.08)
-  const formVis  = useReveal(formRef, 0.08)
-
-  useTilt({ max: 8, scale: 1.01, glare: true, maxGlare: 0.15 }, infoRef)
-  useTilt({ max: 8, scale: 1.01, glare: true, maxGlare: 0.15 }, formRef)
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [status, setStatus] = useState(null)
+  const [fieldErrors, setFieldErrors] = useState({})
+  const [copied, setCopied] = useState(false)
 
   const handleCopyEmail = () => {
     navigator.clipboard.writeText('shivam17sharma2004@gmail.com')
@@ -46,11 +21,18 @@ export default function Contact() {
   const handleSubmit = async (e) => {
     e.preventDefault()
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    if (!name.trim() || !message.trim() || !email.trim() || !emailRegex.test(email.trim())) {
+    const nextErrors = {}
+    if (!name.trim()) nextErrors.name = 'Please enter your name.'
+    if (!email.trim()) nextErrors.email = 'Please enter your email address.'
+    else if (!emailRegex.test(email.trim())) nextErrors.email = 'Please enter a valid email address.'
+    if (!message.trim()) nextErrors.message = 'Please enter a short message.'
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors)
       setStatus('error')
-      setTimeout(() => setStatus(null), 4000)
       return
     }
+    setFieldErrors({})
     setLoading(true)
     setStatus(null)
     const fd = new FormData()
@@ -64,10 +46,14 @@ export default function Contact() {
         body: fd,
       })
       if (res.ok) {
-        setName(''); setEmail(''); setMessage('')
+        setName('')
+        setEmail('')
+        setMessage('')
         setStatus('success')
         setTimeout(() => setStatus(null), 4000)
-      } else throw new Error()
+      } else {
+        throw new Error()
+      }
     } catch {
       setStatus('error')
       setTimeout(() => setStatus(null), 4000)
@@ -79,44 +65,35 @@ export default function Contact() {
   return (
     <section id="contact">
       <div className="contact-wrap">
-
-        {/* Header */}
-        <div ref={headRef} className="contact-header">
-          <p className={`ct-eyebrow${headVis ? ' vis' : ''}`}>
-            <span className="eyebrow-dash" /> GET IN TOUCH
-          </p>
-          <h2 className={`ct-title${headVis ? ' vis' : ''}`}>
-            Let's <em>Connect.</em>
+        <Motion.div
+          className="contact-header"
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.25 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <p className="ct-eyebrow">Get In Touch</p>
+          <h2 className="ct-title">
+            Let&apos;s <em className="title-outline">Connect.</em>
           </h2>
-        </div>
+        </Motion.div>
 
-        {/* Body Grid */}
-        <div className="contact-body">
-
-          {/* Left Column: Direct Line Card */}
-          <div ref={infoRef} className={`contact-info-card${infoVis ? ' vis' : ''}`}>
-            <div className="info-corner-accent" aria-hidden="true" />
-            
-            <div className="info-header-row">
-              <span className="info-badge">
-                <span className="badge-pulse" />
-                DIRECT LINE
-              </span>
-              <span className="info-tag-sys">SHIVAM_OS // COMM_LINK</span>
-            </div>
-            
-            <h3 className="info-heading">Say Hello.</h3>
-            
+        <Motion.div
+          className="contact-body"
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {/* Left: Direct Details */}
+          <div className="contact-info">
             <p className="info-text">
-              I'm always open to discussing <em>AI/ML projects</em>, research
-              opportunities, or high-impact collaborations. Have an idea or question?
-              Let's create something extraordinary together.
+              I&apos;m open to AI/ML and full-stack software engineering internships, collaborative projects, and technical conversations. Feel free to reach out directly.
             </p>
 
-            {/* Email Action Card */}
             <div className="email-action-card">
               <div className="email-meta">
-                <span className="email-label">PRIMARY EMAIL ADDRESS</span>
+                <span className="email-label">Email</span>
                 <a
                   href="mailto:shivam17sharma2004@gmail.com"
                   className="email-address"
@@ -131,157 +108,120 @@ export default function Contact() {
                 type="button"
                 aria-label="Copy email address"
               >
-                {copied ? (
-                  <>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                      <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
-                    <span>COPIED</span>
-                  </>
-                ) : (
-                  <>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                    </svg>
-                    <span>COPY</span>
-                  </>
-                )}
+                {copied ? 'Copied' : 'Copy'}
               </button>
             </div>
 
-            {/* Socials */}
-            <div className="info-social-wrap">
-              <p className="info-section-label">COMMUNICATION CHANNELS</p>
-              <div className="info-socials">
-                {[
-                  { href: 'https://github.com/shivamsharma0906',            icon: 'fab fa-github',    label: 'GITHUB'   },
-                  { href: 'https://www.linkedin.com/in/shivam-sharma0906/', icon: 'fab fa-linkedin',  label: 'LINKEDIN' },
-                  { href: 'https://www.instagram.com/shiva__m0906/',        icon: 'fab fa-instagram', label: 'INSTAGRAM'}
-                ].map(s => (
+            <div className="info-socials">
+              {[
+                { href: 'https://github.com/shivamsharma0906', Icon: GitHubIcon, label: 'GitHub' },
+                { href: 'https://www.linkedin.com/in/shivam-sharma0906/', Icon: LinkedInIcon, label: 'LinkedIn' },
+                { href: 'https://www.instagram.com/shiva__m0906/', Icon: InstagramIcon, label: 'Instagram' },
+              ].map((s) => {
+                const IconComp = s.Icon
+                return (
                   <a key={s.label} href={s.href} className="social-btn" target="_blank" rel="noopener noreferrer">
-                    <i className={s.icon} />
+                    <IconComp size={15} />
                     <span>{s.label}</span>
-                    <svg className="social-arrow" width="10" height="10" viewBox="0 0 12 12" fill="none">
-                      <path d="M1 11L11 1M11 1H4M11 1v7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    <svg className="social-arrow" width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                      <path d="M1 11L11 1M11 1H4M11 1v7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   </a>
-                ))}
-              </div>
+                )
+              })}
             </div>
 
-            {/* Meta Grid */}
-            <div className="info-meta-grid">
-              <div className="meta-card">
-                <span className="meta-label">RESPONSE TIME</span>
-                <span className="meta-val">&lt; 24 HOURS</span>
+            <div className="info-meta-list">
+              <div className="meta-row">
+                <span className="meta-label">Location</span>
+                <span className="meta-val">Kolkata, India</span>
               </div>
-              <div className="meta-card">
-                <span className="meta-label">LOCATION</span>
-                <span className="meta-val">KOLKATA, INDIA</span>
-              </div>
-              <div className="meta-card meta-card-full">
-                <span className="meta-label">AVAILABILITY</span>
+              <div className="meta-row">
+                <span className="meta-label">Availability</span>
                 <span className="meta-val meta-val-green">
-                  <span className="meta-dot-green" />
-                  OPEN TO INTERNSHIPS &amp; COLLABS
+                  <span className="meta-dot-green" aria-hidden="true" />
+                  Open to Internships &amp; Collaborations
                 </span>
               </div>
             </div>
-
           </div>
 
-          {/* Right Column: Send a Message */}
-          <div ref={formRef} className={`contact-form-panel${formVis ? ' vis' : ''}`}>
-            <div className="info-corner-accent" aria-hidden="true" />
-
-            <div className="info-header-row">
-              <span className="info-badge">
-                <span className="badge-pulse" />
-                TRANSMIT MESSAGE
-              </span>
-              <span className="info-tag-sys">FORM_DISPATCH // SECURE</span>
-            </div>
-            
+          {/* Right: Translucent Glass Form */}
+          <div className="contact-form-panel">
             <form className="ct-form" onSubmit={handleSubmit} noValidate>
               <div className="ct-field">
-                <label className="ct-label" htmlFor="ct-name">
-                  <span>YOUR NAME</span>
-                </label>
-                <div className="ct-input-wrap">
-                  <i className="far fa-user ct-field-icon" aria-hidden="true" />
-                  <input
-                    id="ct-name"
-                    type="text"
-                    className="ct-input"
-                    placeholder="Shivam Sharma"
-                    required
-                    value={name}
-                    onChange={e => setName(e.target.value)}
-                  />
-                </div>
+                <label className="ct-label" htmlFor="ct-name">Name</label>
+                <input
+                  id="ct-name"
+                  type="text"
+                  className={`ct-input${fieldErrors.name ? ' is-invalid' : ''}`}
+                  placeholder="Your name"
+                  required
+                  aria-invalid={Boolean(fieldErrors.name)}
+                  aria-describedby={fieldErrors.name ? 'ct-name-err' : undefined}
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value)
+                    if (fieldErrors.name) setFieldErrors((p) => ({ ...p, name: '' }))
+                  }}
+                />
+                {fieldErrors.name && <span id="ct-name-err" className="ct-field-error">{fieldErrors.name}</span>}
               </div>
 
               <div className="ct-field">
-                <label className="ct-label" htmlFor="ct-email">
-                  <span>YOUR EMAIL</span>
-                </label>
-                <div className="ct-input-wrap">
-                  <i className="far fa-envelope ct-field-icon" aria-hidden="true" />
-                  <input
-                    id="ct-email"
-                    type="email"
-                    className="ct-input"
-                    placeholder="shivam@example.com"
-                    required
-                    value={email}
-                    onChange={e => setEmail(e.target.value)}
-                  />
-                </div>
+                <label className="ct-label" htmlFor="ct-email">Email</label>
+                <input
+                  id="ct-email"
+                  type="email"
+                  className={`ct-input${fieldErrors.email ? ' is-invalid' : ''}`}
+                  placeholder="you@example.com"
+                  required
+                  aria-invalid={Boolean(fieldErrors.email)}
+                  aria-describedby={fieldErrors.email ? 'ct-email-err' : undefined}
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value)
+                    if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: '' }))
+                  }}
+                />
+                {fieldErrors.email && <span id="ct-email-err" className="ct-field-error">{fieldErrors.email}</span>}
               </div>
-              
+
               <div className="ct-field">
-                <label className="ct-label" htmlFor="ct-message">
-                  <span>MESSAGE</span>
-                </label>
-                <div className="ct-input-wrap">
-                  <i className="far fa-comment-alt ct-field-icon ct-icon-top" aria-hidden="true" />
-                  <textarea
-                    id="ct-message"
-                    className="ct-textarea"
-                    placeholder="Tell me about your project, idea, or opportunity..."
-                    required
-                    value={message}
-                    onChange={e => setMessage(e.target.value)}
-                  />
-                </div>
+                <label className="ct-label" htmlFor="ct-message">Message</label>
+                <textarea
+                  id="ct-message"
+                  className={`ct-textarea${fieldErrors.message ? ' is-invalid' : ''}`}
+                  placeholder="Tell me about your project, idea, or opportunity..."
+                  required
+                  aria-invalid={Boolean(fieldErrors.message)}
+                  aria-describedby={fieldErrors.message ? 'ct-msg-err' : undefined}
+                  value={message}
+                  onChange={(e) => {
+                    setMessage(e.target.value)
+                    if (fieldErrors.message) setFieldErrors((p) => ({ ...p, message: '' }))
+                  }}
+                />
+                {fieldErrors.message && <span id="ct-msg-err" className="ct-field-error">{fieldErrors.message}</span>}
               </div>
 
               {status && (
                 <div className={`ct-status ${status}`} role="alert">
                   {status === 'success'
-                    ? '✓ Message transmitted successfully!'
-                    : '✕ Transmission failed. Please try again.'}
+                    ? 'Message sent successfully. Thank you for reaching out.'
+                    : 'Please fix the highlighted fields above and try again.'}
                 </div>
               )}
 
-              <button type="submit" className="ct-submit" disabled={loading}>
-                <span className="ct-submit-text">
-                  {loading ? 'TRANSMITTING...' : 'SEND MESSAGE'}
-                </span>
-                <svg className="ct-submit-arrow" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-                  <path d="M1 11L11 1M11 1H4M11 1v7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
+              <button type="submit" className="btn-primary ct-submit" disabled={loading}>
+                <span>{loading ? 'Sending...' : 'Send Message'}</span>
+                <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                  <path d="M1 11L11 1M11 1H4M11 1v7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </button>
             </form>
-
-            <div className="form-security-note">
-              <span className="sec-dot" />
-              <span>ENCRYPTED DIRECT DISPATCH // FAST RESPONSE GUARANTEED</span>
-            </div>
           </div>
-
-        </div>
+        </Motion.div>
       </div>
     </section>
   )

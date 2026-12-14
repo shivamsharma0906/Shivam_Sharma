@@ -1,0 +1,18 @@
+{
+  "name": "Shivam Sharma",
+  "role": "AI/ML & Full-Stack Developer (Student)",
+  "academicYear": "3rd Year B.Tech",
+  "institution": "Techno Main Salt Lake",
+  "degree": "B.Tech in Computer Science and Engineering (Artificial Intelligence & Machine Learning)",
+  "location": "Kolkata, India",
+  "internshipAvailability": "Open to Internships (Software Engineering & AI/ML)",
+  "summary": "Third-year Computer Science and Engineering student at Techno Main Salt Lake, Kolkata, specializing in Artificial Intelligence and Machine Learning. Builds full-stack web applications and explores deep learning, computer vision, natural language processing, and RAG-based AI automation.",
+  "careerGoal": "Become an AI/ML engineer capable of taking ideas from experimentation to working software products.",
+  "interests": [
+    "Machine Learning",
+    "Deep Learning",
+    "Computer Vision",
+    "Generative AI & RAG",
+    "Full-Stack Web Development"
+  ]
+}

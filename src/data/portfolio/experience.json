@@ -1,0 +1,26 @@
+[
+  {
+    "id": "juntoz",
+    "organization": "Juntoz",
+    "organizationLocation": "Mumbai, India",
+    "role": "Web Developer & Business Development Associate",
+    "duration": "April 2025 – Present",
+    "description": "Developing business websites and client-facing web interfaces alongside direct requirement discovery and technical delivery.",
+    "responsibilities": [
+      "Develop and maintain responsive websites for businesses across different industries.",
+      "Work directly with clients to understand requirements and translate them into website features.",
+      "Implement responsive interfaces, interactive components and customer enquiry integrations.",
+      "Manage website deployments, maintenance and client-requested improvements."
+    ],
+    "technologies": [
+      "React",
+      "JavaScript",
+      "TypeScript",
+      "Tailwind CSS",
+      "Firebase",
+      "Vercel"
+    ],
+    "sourceAnchor": "#experience",
+    "relatedProjectId": "juntoz"
+  }
+]

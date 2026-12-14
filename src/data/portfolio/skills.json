@@ -1,0 +1,86 @@
+{
+  "verifiedProjectTechnologies": [
+    { "name": "React", "projects": ["Upasthiti", "Juntoz", "Navya", "Lift & Fit"] },
+    { "name": "TypeScript", "projects": ["Upasthiti", "Lift & Fit", "Juntoz"] },
+    { "name": "JavaScript", "projects": ["Navya", "Juntoz", "Upasthiti", "Lift & Fit"] },
+    { "name": "Next.js", "projects": ["Juntoz"] },
+    { "name": "Tailwind CSS", "projects": ["Upasthiti", "Juntoz", "Navya"] },
+    { "name": "CSS3", "projects": ["Navya", "Portfolio"] },
+    { "name": "Framer Motion", "projects": ["Juntoz", "Lift & Fit", "Portfolio"] },
+    { "name": "Node.js & Express", "projects": ["Upasthiti"] },
+    { "name": "Python FastAPI", "projects": ["Upasthiti"] },
+    { "name": "PostgreSQL & Prisma ORM", "projects": ["Upasthiti"] },
+    { "name": "Firebase", "projects": ["Navya", "Juntoz"] },
+    { "name": "Google Gemini API & Hybrid RAG (FAISS + BM25)", "projects": ["Upasthiti"] },
+    { "name": "Zustand", "projects": ["Navya"] },
+    { "name": "Three.js", "projects": ["Navya", "Portfolio"] },
+    { "name": "Recharts", "projects": ["Upasthiti", "Lift & Fit"] },
+    { "name": "Git, GitHub & Vercel", "projects": ["Upasthiti", "Juntoz", "Navya", "Lift & Fit"] }
+  ],
+  "currentTechnicalKnowledge": [
+    "Python",
+    "C++",
+    "C",
+    "SQL",
+    "NumPy",
+    "Pandas",
+    "Scikit-learn",
+    "MongoDB",
+    "Docker",
+    "Linux / Bash",
+    "Postman"
+  ],
+  "currentlyLearning": [
+    {
+      "name": "PyTorch",
+      "context": "Neural network architectures, autograd training loops, and practical experimentation."
+    },
+    {
+      "name": "TensorFlow",
+      "context": "Deep learning training techniques and optimization methods through coursework."
+    },
+    {
+      "name": "OpenCV",
+      "context": "Image processing pipelines, object detection fundamentals, and visual understanding."
+    },
+    {
+      "name": "LangChain",
+      "context": "Prompt chaining, document loaders, and retrieval-augmented patterns."
+    },
+    {
+      "name": "Transformers",
+      "context": "Pretrained encoder/decoder NLP architectures."
+    },
+    {
+      "name": "AWS Cloud AI & ML",
+      "context": "Foundational cloud machine learning explored through the AWS AI & ML Scholars 2026 program."
+    }
+  ],
+  "areasOfFocus": [
+    {
+      "title": "Machine Learning",
+      "description": "Data preprocessing, feature engineering, predictive modelling, and model evaluation.",
+      "technologies": ["Python", "Scikit-learn", "Pandas"]
+    },
+    {
+      "title": "Deep Learning",
+      "description": "Neural network architectures, training techniques, and optimization methods.",
+      "technologies": ["PyTorch", "TensorFlow", "NumPy"]
+    },
+    {
+      "title": "Computer Vision",
+      "description": "Image processing, object detection, and optical character recognition basics.",
+      "technologies": ["OpenCV", "Python"]
+    },
+    {
+      "title": "Generative AI",
+      "description": "Large language models, prompt engineering, and retrieval-augmented generation (RAG).",
+      "technologies": ["LangChain", "LLMs", "RAG"]
+    },
+    {
+      "title": "Full-Stack Development",
+      "description": "Building and deploying responsive web applications from frontend UI to backend APIs.",
+      "technologies": ["React", "Node.js", "Firebase"]
+    }
+  ]
+}

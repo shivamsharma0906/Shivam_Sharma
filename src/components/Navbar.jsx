@@ -1,24 +1,19 @@
 import { useState, useEffect } from 'react'
+import { motion as Motion, AnimatePresence } from 'framer-motion'
+import { Sun, Moon, ArrowRight, ExternalLink } from 'lucide-react'
+import './Navbar.css'
 
-import './Navbar.css';
-
-/* ─── Styles ──────────────────────────────────────────────────────────── */
-
-
-/* ─── Sections for scroll spy ──────────────────────────────────────────── */
 const NAV_ITEMS = [
   { label: 'About', href: '#about' },
-  { label: 'AI/ML', href: '#ai-ml-expertise' },
+  { label: 'Focus', href: '#ai-ml-expertise' },
   { label: 'GitHub', href: '#github-activity' },
   { label: 'Projects', href: '#projects' },
   { label: 'Skills', href: '#skills' },
   { label: 'Contact', href: '#contact' },
 ]
 
-/* ─── Component ───────────────────────────────────────────────────────── */
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false)
-  const [progress, setProgress] = useState(0)
   const [active, setActive] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
   const [theme, setTheme] = useState(() => {
@@ -31,33 +26,33 @@ export default function Navbar() {
     document.documentElement.setAttribute('data-theme', next)
     try {
       localStorage.setItem('portfolio-theme', next)
-    } catch (e) {}
+    } catch {
+      // Ignore storage access errors in restricted contexts
+    }
     window.dispatchEvent(new CustomEvent('themechange', { detail: { theme: next } }))
   }
 
-  /* Reading progress + scroll state */
   useEffect(() => {
     const onScroll = () => {
       const scrollY = window.scrollY
-      const docH = document.documentElement.scrollHeight - window.innerHeight
-      setScrolled(scrollY > 80)
-      setProgress(docH > 0 ? (scrollY / docH) * 100 : 0)
+      setScrolled(scrollY > 36)
 
-      // Scroll spy
       let current = ''
       for (const item of NAV_ITEMS) {
         const el = document.querySelector(item.href)
-        if (el && window.scrollY >= el.offsetTop - 120) current = item.label
+        if (el && window.scrollY >= el.offsetTop - 150) current = item.label
       }
       setActive(current)
     }
+    onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  /* Close drawer on resize */
   useEffect(() => {
-    const onResize = () => { if (window.innerWidth > 900) setMenuOpen(false) }
+    const onResize = () => {
+      if (window.innerWidth > 900) setMenuOpen(false)
+    }
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
@@ -69,47 +64,61 @@ export default function Navbar() {
 
   return (
     <>
-      <header
-        className={`nav-shell${scrolled ? ' scrolled' : ''}`}
-      >
-        {/* Reading progress */}
-        <div className="nav-progress" style={{ width: `${progress}%` }} aria-hidden="true" />
-
+      <header className={`nav-shell${scrolled ? ' scrolled' : ''}`}>
         <div className="nav-inner">
-          {/* Logo */}
+          {/* Custom SS Monogram & Wordmark */}
           <a
             className="nav-logo"
             href="#hero"
-            aria-label="Back to top"
-            onClick={(e) => { e.preventDefault(); scrollTo('#hero') }}
+            aria-label="Shivam Sharma — Back to top"
+            onClick={(e) => {
+              e.preventDefault()
+              scrollTo('#hero')
+            }}
           >
-            <img src="/logo3.webp" alt="Shivam Sharma" className="nav-logo-img" width="30" height="30" loading="eager" />
-            <span className="nav-logo-text">My <span>Portfolio</span></span>
+            <span className="nav-monogram" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="1" y="1" width="30" height="30" rx="6" stroke="currentColor" strokeOpacity="0.24" strokeWidth="1.2" />
+                <path d="M1 7V3C1 1.895 1.895 1 3 1H7" stroke="var(--accent-cyan)" strokeWidth="1.6" strokeLinecap="round" />
+                <path d="M25 31H29C30.105 31 31 30.105 31 29V25" stroke="var(--accent-violet)" strokeWidth="1.6" strokeLinecap="round" />
+                <text x="16" y="20.5" textAnchor="middle" fill="currentColor" fontFamily="'Syne', sans-serif" fontWeight="700" fontSize="13" letterSpacing="-0.5">SS</text>
+              </svg>
+            </span>
+            <span className="nav-wordmark">
+              Shivam<span className="nav-wordmark-dot">.</span>
+            </span>
           </a>
 
-          {/* Desktop links */}
+          {/* Desktop links with animated active indicator */}
           <nav className="nav-links-desktop" aria-label="Primary navigation">
-            {NAV_ITEMS.map(item => (
-              <a
-                key={item.href}
-                href={item.href}
-                className={`nav-link${active === item.label ? ' active' : ''}`}
-                onClick={(e) => { e.preventDefault(); scrollTo(item.href) }}
-                aria-current={active === item.label ? 'true' : undefined}
-              >
-                {item.label}
-              </a>
-            ))}
+            {NAV_ITEMS.map((item) => {
+              const isActive = active === item.label
+              return (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className={`nav-link${isActive ? ' active' : ''}`}
+                  onClick={(e) => {
+                    e.preventDefault()
+                    scrollTo(item.href)
+                  }}
+                  aria-current={isActive ? 'page' : undefined}
+                >
+                  <span>{item.label}</span>
+                  {isActive && (
+                    <Motion.span
+                      layoutId="nav-active-line"
+                      className="nav-active-pill"
+                      transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                    />
+                  )}
+                </a>
+              )
+            })}
           </nav>
 
-          {/* Mobile: current section indicator */}
-          <span className="nav-section-indicator" aria-hidden="true">
-            <span className="nav-section-pip" />
-            {active || 'Home'}
-          </span>
-
+          {/* Actions */}
           <div className="nav-actions">
-            {/* Resume CTA */}
             <a
               href="/shivam_resume.pdf"
               className="nav-resume"
@@ -117,25 +126,28 @@ export default function Navbar() {
               rel="noopener noreferrer"
               aria-label="Download resume PDF"
             >
-              <span>Resume ↗</span>
+              <span>Resume</span>
+              <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path d="M2 10L10 2M10 2H4M10 2v6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </a>
 
-            {/* Light/Dark theme toggle */}
-            <button
-              className="nav-theme-toggle"
-              onClick={toggleTheme}
-              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-            >
-              <i className={theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon'} aria-hidden="true" />
-            </button>
+              <button
+                type="button"
+                className="nav-theme-toggle"
+                onClick={toggleTheme}
+                aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+                title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+              >
+                {theme === 'dark' ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
+              </button>
 
-            {/* Hamburger (mobile) */}
             <button
+              type="button"
               className={`nav-hamburger${menuOpen ? ' open' : ''}`}
-              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={menuOpen}
-              onClick={() => setMenuOpen(p => !p)}
+              onClick={() => setMenuOpen((p) => !p)}
             >
               <span /><span /><span />
             </button>
@@ -143,32 +155,43 @@ export default function Navbar() {
         </div>
       </header>
 
-      {/* Mobile drawer */}
-      <div className={`nav-drawer${menuOpen ? ' open' : ''}`} aria-hidden={!menuOpen} hidden={!menuOpen}>
-        <div className="nav-drawer-inner">
-          {NAV_ITEMS.map(item => (
-            <button
-              key={item.href}
-              className="nav-drawer-link"
-              onClick={() => scrollTo(item.href)}
-              aria-label={`Navigate to ${item.label}`}
-            >
-              {item.label}
-              <i className="fas fa-arrow-right" aria-hidden="true" />
-            </button>
-          ))}
-          <a
-            href="/shivam_resume.pdf"
-            className="nav-drawer-link"
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => setMenuOpen(false)}
+      {/* Mobile drawer with smooth Framer Motion transition */}
+      <AnimatePresence>
+        {menuOpen && (
+          <Motion.div
+            className="nav-drawer"
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
           >
-            Resume
-            <i className="fas fa-external-link-alt" aria-hidden="true" />
-          </a>
-        </div>
-      </div>
+            <div className="nav-drawer-inner">
+              {NAV_ITEMS.map((item) => (
+                <button
+                  type="button"
+                  key={item.href}
+                  className={`nav-drawer-link${active === item.label ? ' active' : ''}`}
+                  onClick={() => scrollTo(item.href)}
+                  aria-label={`Navigate to ${item.label}`}
+                >
+                  <span>{item.label}</span>
+                  <ArrowRight size={14} aria-hidden="true" />
+                </button>
+              ))}
+              <a
+                href="/shivam_resume.pdf"
+                className="nav-drawer-link"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMenuOpen(false)}
+              >
+                <span>Resume</span>
+                <ExternalLink size={14} aria-hidden="true" />
+              </a>
+            </div>
+          </Motion.div>
+        )}
+      </AnimatePresence>
     </>
   )
 }

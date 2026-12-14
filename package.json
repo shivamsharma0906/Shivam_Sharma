@@ -7,17 +7,19 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "capture:projects": "node scripts/capture-projects.mjs",
+    "build:knowledge": "node scripts/build-knowledge-base.mjs",
+    "eval:chat": "node scripts/evaluate-chatbot.mjs"
   },
   "dependencies": {
+    "@google/genai": "^3.9.0",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.5.0",
-    "@tailwindcss/vite": "^4.3.3",
     "framer-motion": "^13.0.0",
     "lucide-react": "^1.28.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
-    "tailwindcss": "^4.3.3",
     "three": "^0.183.2"
   },
   "devDependencies": {
