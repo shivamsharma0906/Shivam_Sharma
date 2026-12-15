@@ -126,7 +126,7 @@ function NeuralOrb({ state = 'idle', size = 'md' }) {
         <line className="orb-synapse" x1="16" y1="8" x2="16" y2="24" strokeWidth="1" />
         <circle className="orb-core" cx="16" cy="16" r="3.4" />
         <circle className="orb-node orb-node-1" cx="16" cy="3" r="1.6" />
-        <circle className="orb-node orb-node-2" cx="28" y="16" cy="16" r="1.6" />
+        <circle className="orb-node orb-node-2" cx="28" cy="16" r="1.6" />
       </svg>
     </span>
   )
@@ -142,11 +142,20 @@ export default function Chatbot() {
   const [fallbackActive, setFallbackActive] = useState(false)
   const [copiedId, setCopiedId] = useState(null)
   const [otherModalOpen, setOtherModalOpen] = useState(false)
+  const [vvHeight, setVvHeight] = useState(null)
 
+  const toggleBtnRef = useRef(null)
   const messagesEndRef = useRef(null)
-  const textareaRef = useRef(null)
+  const inputRef = useRef(null)
   const abortRef = useRef(null)
   const sendingRef = useRef(false)
+  const liveApiUnavailableRef = useRef(false)
+
+  const restoreToggleFocus = useCallback(() => {
+    requestAnimationFrame(() => {
+      toggleBtnRef.current?.focus()
+    })
+  }, [])
 
   // Persist short conversation inside sessionStorage only (never long-term storage)
   useEffect(() => {
@@ -192,6 +201,25 @@ export default function Chatbot() {
     return () => obs.disconnect()
   }, [])
 
+  // Adapt mobile bottom-sheet height gracefully when virtual keyboard opens
+  useEffect(() => {
+    if (!isOpen || typeof window === 'undefined' || !window.visualViewport) return undefined
+    const vv = window.visualViewport
+    const syncViewportHeight = () => {
+      if (window.innerWidth <= 640) {
+        setVvHeight(Math.round(vv.height))
+      } else {
+        setVvHeight(null)
+      }
+    }
+    syncViewportHeight()
+    vv.addEventListener('resize', syncViewportHeight)
+    return () => {
+      vv.removeEventListener('resize', syncViewportHeight)
+      setVvHeight(null)
+    }
+  }, [isOpen])
+
   // Keyboard Escape handler
   useEffect(() => {
     if (!isOpen) return undefined
@@ -199,27 +227,21 @@ export default function Chatbot() {
       if (e.key === 'Escape') {
         e.preventDefault()
         setIsOpen(false)
+        restoreToggleFocus()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [isOpen])
-
-  // Auto-grow textarea height smoothly
-  useEffect(() => {
-    const el = textareaRef.current
-    if (!el) return
-    el.style.height = 'auto'
-    el.style.height = `${Math.min(el.scrollHeight, 108)}px`
-  }, [inputVal])
+  }, [isOpen, restoreToggleFocus])
 
   const openChat = () => {
     setIsOpen(true)
-    setTimeout(() => textareaRef.current?.focus(), 220)
+    setTimeout(() => inputRef.current?.focus(), 220)
   }
 
   const minimizeChat = () => {
     setIsOpen(false)
+    restoreToggleFocus()
   }
 
   const closeChat = () => {
@@ -230,6 +252,7 @@ export default function Chatbot() {
     sendingRef.current = false
     setStatus('idle')
     setIsOpen(false)
+    restoreToggleFocus()
   }
 
   const handleStopGeneration = () => {
@@ -245,6 +268,7 @@ export default function Chatbot() {
     handleStopGeneration()
     setMessages([WELCOME_MESSAGE])
     setFallbackActive(false)
+    liveApiUnavailableRef.current = false
     setStatus('idle')
     try {
       sessionStorage.removeItem(SESSION_KEY)
@@ -314,6 +338,11 @@ export default function Chatbot() {
     const cleanText = String(overrideText ?? inputVal).trim()
     if (!cleanText || sendingRef.current) return
 
+    if (options.forceLiveRetry) {
+      liveApiUnavailableRef.current = false
+      setFallbackActive(false)
+    }
+
     if (options.isActionOnly && options.source) {
       handleNavigateSource(options.source)
       return
@@ -364,17 +393,53 @@ export default function Chatbot() {
 
     sendingRef.current = true
     setStatus('generating')
-    setFallbackActive(false)
-
     setMessages((prev) => [
       ...prev,
       { id: userMsgId, role: 'user', text: cleanText },
       { id: botMsgId, role: 'assistant', text: '', sources: [], followUps: [], streaming: true },
     ])
 
+    // If backend live LLM is known unavailable in this runtime (static preview / no API key),
+    // answer cleanly from the grounded portfolio engine without causing 404/503 console errors.
+    if (liveApiUnavailableRef.current) {
+      const fallback = buildFallbackResponse(cleanText, recentHistory)
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === botMsgId
+            ? {
+                ...m,
+                text: fallback.text,
+                sources: fallback.sources,
+                followUps: fallback.followUpSuggestions,
+                streaming: false,
+                mode: 'knowledge',
+              }
+            : m
+        )
+      )
+      setStatus('idle')
+      sendingRef.current = false
+      return
+    }
+
+    setFallbackActive(false)
+
     const controller = new AbortController()
     abortRef.current = controller
     const reqTimeout = setTimeout(() => controller.abort(), 19_000)
+
+    const parseSseBlock = (evt) => {
+      const dataLines = evt
+        .split(/\r?\n/)
+        .filter((l) => l.startsWith('data:'))
+        .map((l) => l.slice(5).trim())
+      if (dataLines.length === 0) return null
+      try {
+        return JSON.parse(dataLines.join('\n'))
+      } catch {
+        return null
+      }
+    }
 
     try {
       const response = await fetch('/api/chat', {
@@ -385,12 +450,27 @@ export default function Chatbot() {
       })
 
       if (!response.ok || !response.body) {
-        throw new Error(`api_status_${response.status}`)
+        let reason = `api_status_${response.status}`
+        try {
+          const errJson = await response.json()
+          if (errJson?.error) reason = errJson.error
+        } catch {
+          // Non-JSON error body
+        }
+        const err = new Error(reason)
+        err.httpStatus = response.status
+        err.isUnconfigured =
+          response.status === 404 ||
+          response.status === 501 ||
+          (response.status === 503 && reason === 'missing_api_key')
+        throw err
       }
 
       const contentType = response.headers.get('content-type') || ''
       if (!contentType.includes('text/event-stream')) {
-        throw new Error('non_streaming_response')
+        const err = new Error('non_streaming_response')
+        err.isUnconfigured = true
+        throw err
       }
 
       const reader = response.body.getReader()
@@ -400,40 +480,45 @@ export default function Chatbot() {
       let streamSources = []
       let streamFollowUps = []
 
+      const handlePayload = (payload) => {
+        if (!payload) return
+        if (payload.type === 'meta') {
+          streamSources = Array.isArray(payload.sources) ? payload.sources : []
+          streamFollowUps = Array.isArray(payload.followUpSuggestions) ? payload.followUpSuggestions : []
+        } else if (payload.type === 'delta' && payload.text) {
+          setStatus('responding')
+          assembledText += payload.text
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === botMsgId
+                ? { ...m, text: assembledText, sources: streamSources, followUps: streamFollowUps }
+                : m
+            )
+          )
+        } else if (payload.type === 'error') {
+          const err = new Error(payload.reason || 'stream_error')
+          err.isUnconfigured = payload.reason === 'missing_api_key'
+          throw err
+        }
+      }
+
       while (true) {
         const { done, value } = await reader.read()
         if (done) break
 
         buffer += decoder.decode(value, { stream: true })
-        const events = buffer.split('\n\n')
+        const events = buffer.split(/\r?\n\r?\n/)
         buffer = events.pop() || ''
 
         for (const evt of events) {
-          const line = evt.split('\n').find((l) => l.startsWith('data:'))
-          if (!line) continue
-          let payload
-          try {
-            payload = JSON.parse(line.slice(5).trim())
-          } catch {
-            continue
-          }
+          handlePayload(parseSseBlock(evt))
+        }
+      }
 
-          if (payload.type === 'meta') {
-            streamSources = Array.isArray(payload.sources) ? payload.sources : []
-            streamFollowUps = Array.isArray(payload.followUpSuggestions) ? payload.followUpSuggestions : []
-          } else if (payload.type === 'delta' && payload.text) {
-            setStatus('responding')
-            assembledText += payload.text
-            setMessages((prev) =>
-              prev.map((m) =>
-                m.id === botMsgId
-                  ? { ...m, text: assembledText, sources: streamSources, followUps: streamFollowUps }
-                  : m
-              )
-            )
-          } else if (payload.type === 'error') {
-            throw new Error(payload.reason || 'stream_error')
-          }
+      buffer += decoder.decode()
+      if (buffer.trim()) {
+        for (const evt of buffer.split(/\r?\n\r?\n/)) {
+          handlePayload(parseSseBlock(evt))
         }
       }
 
@@ -458,7 +543,9 @@ export default function Chatbot() {
       setStatus('idle')
     } catch (err) {
       const wasUserAbort =
-        controller.signal.aborted && !String(err?.message || '').startsWith('api_status_')
+        controller.signal.aborted &&
+        !err?.httpStatus &&
+        !String(err?.message || '').startsWith('api_status_')
 
       // Keep partial streamed response cleanly if visitor hit Stop manually
       if (wasUserAbort) {
@@ -475,25 +562,46 @@ export default function Chatbot() {
         )
         setStatus('idle')
       } else {
-        // Switch transparently to labeled offline knowledge base backup
         const fallback = buildFallbackResponse(cleanText, recentHistory)
-        setFallbackActive(true)
-        setStatus('error')
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === botMsgId
-              ? {
-                  ...m,
-                  text: fallback.text,
-                  sources: fallback.sources,
-                  followUps: fallback.followUpSuggestions,
-                  streaming: false,
-                  mode: 'fallback',
-                  retryQuery: cleanText,
-                }
-              : m
+        if (err?.isUnconfigured) {
+          // Local/static environment without live LLM key: use Portfolio Knowledge cleanly without red error state
+          liveApiUnavailableRef.current = true
+          setFallbackActive(false)
+          setStatus('idle')
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === botMsgId
+                ? {
+                    ...m,
+                    text: fallback.text,
+                    sources: fallback.sources,
+                    followUps: fallback.followUpSuggestions,
+                    streaming: false,
+                    mode: 'knowledge',
+                  }
+                : m
+            )
           )
-        )
+        } else {
+          // Transient API error/timeout: label as fallback with Retry while returning orb to idle
+          setFallbackActive(true)
+          setStatus('idle')
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === botMsgId
+                ? {
+                    ...m,
+                    text: fallback.text,
+                    sources: fallback.sources,
+                    followUps: fallback.followUpSuggestions,
+                    streaming: false,
+                    mode: 'fallback',
+                    retryQuery: cleanText,
+                  }
+                : m
+            )
+          )
+        }
       }
     } finally {
       clearTimeout(reqTimeout)
@@ -513,6 +621,7 @@ export default function Chatbot() {
       <AnimatePresence>
         {!isOpen && !otherModalOpen && (
           <Motion.button
+            ref={toggleBtnRef}
             id="ai-chat-toggle"
             type="button"
             className="chat-toggle-btn"
@@ -532,10 +641,21 @@ export default function Chatbot() {
       {/* ── Open Dialog / Bottom Sheet ── */}
       <AnimatePresence>
         {isOpen && (
-          <Motion.section
-            id="ai-chat-panel"
-            className="chat-panel"
-            role="dialog"
+          <>
+            <Motion.div
+              className="chat-mobile-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              onClick={minimizeChat}
+              aria-hidden="true"
+            />
+            <Motion.section
+              id="ai-chat-panel"
+              className="chat-panel"
+              style={vvHeight ? { height: `${Math.min(vvHeight - 8, 680)}px`, maxHeight: `${vvHeight}px` } : undefined}
+              role="dialog"
             aria-modal="true"
             aria-label="Shivam AI Personal Portfolio Assistant"
             initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.97 }}
@@ -646,12 +766,15 @@ export default function Chatbot() {
                           {msg.mode === 'fallback' && (
                             <span className="chat-mode-tag">Offline Knowledge</span>
                           )}
+                          {msg.mode === 'knowledge' && (
+                            <span className="chat-mode-tag is-subtle">Verified Portfolio Base</span>
+                          )}
                           <div className="chat-msg-tool-btns">
                             {msg.retryQuery && (
                               <button
                                 type="button"
                                 className="chat-mini-btn"
-                                onClick={() => submitQuery(msg.retryQuery)}
+                                onClick={() => submitQuery(msg.retryQuery, { forceLiveRetry: true })}
                                 aria-label="Retry AI response"
                               >
                                 <RefreshCw size={11} aria-hidden="true" />
@@ -706,31 +829,42 @@ export default function Chatbot() {
                   </Motion.div>
                 )
               })}
+              {/* Welcome Suggestions placed inside message flow so mobile input area stays spacious */}
+              {showWelcomeChips && (
+                <div className="chat-chips is-inline" aria-label="Quick topics">
+                  {WELCOME_SUGGESTIONS.map((item) => (
+                    <button
+                      key={item.label}
+                      type="button"
+                      className="chat-chip"
+                      onClick={() => submitQuery(item.actionQuery || item.prompt)}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              )}
               <div ref={messagesEndRef} />
             </div>
 
-            {/* Welcome Suggestions (shown cleanly before first question) */}
-            {showWelcomeChips && (
-              <div className="chat-chips" aria-label="Quick topics">
-                {WELCOME_SUGGESTIONS.map((item) => (
-                  <button
-                    key={item.label}
-                    type="button"
-                    className="chat-chip"
-                    onClick={() => submitQuery(item.actionQuery || item.prompt)}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* Auto-growing Input + Send / Stop */}
-            <div className="chat-input-area">
-              <textarea
-                ref={textareaRef}
+            {/* Single-line Form Input + Send / Stop (Enter always submits on desktop & mobile) */}
+            <form
+              className="chat-input-area"
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (status === 'generating' || status === 'responding') return
+                submitQuery()
+              }}
+            >
+              <input
+                ref={inputRef}
                 id="ai-chat-input"
-                rows={1}
+                type="text"
+                enterKeyHint="send"
+                autoComplete="off"
+                data-gramm="false"
+                data-gramm_editor="false"
+                data-enable-grammarly="false"
                 className="chat-textarea"
                 placeholder="Ask me anything about Shivam..."
                 aria-label="Ask Shivam AI a question"
@@ -738,11 +872,13 @@ export default function Chatbot() {
                 value={inputVal}
                 onFocus={() => setInputFocused(true)}
                 onBlur={() => setInputFocused(false)}
-                onChange={(e) => setInputVal(e.target.value)}
+                onChange={(e) => setInputVal(e.target.value.replace(/[\r\n]+/g, ' '))}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
+                  if ((e.key === 'Enter' || e.code === 'Enter' || e.keyCode === 13) && !e.shiftKey) {
                     e.preventDefault()
-                    submitQuery()
+                    if (status !== 'generating' && status !== 'responding') {
+                      submitQuery()
+                    }
                   }
                 }}
               />
@@ -759,22 +895,22 @@ export default function Chatbot() {
                 </button>
               ) : (
                 <button
-                  type="button"
+                  type="submit"
                   className="chat-action-btn"
                   disabled={!inputVal.trim()}
-                  onClick={() => submitQuery()}
                   aria-label="Send message"
                   title="Send"
                 >
                   <Send size={15} aria-hidden="true" />
                 </button>
               )}
-            </div>
+            </form>
 
             <footer className="chat-footer">
               <span>AI-generated responses may contain mistakes.</span>
             </footer>
           </Motion.section>
+          </>
         )}
       </AnimatePresence>
     </>

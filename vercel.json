@@ -16,7 +16,7 @@
   ],
   "headers": [
     {
-      "source": "/assets/(.*)",
+      "source": "/(assets|fonts)/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
       ]
@@ -28,7 +28,7 @@
       ]
     },
     {
-      "source": "/(avatar-thumb\\.webp|avatar-thumb-68\\.webp|og-image\\.png|favicon\\.ico|favicon\\.svg|favicon-16x16\\.png|favicon-32x32\\.png|apple-touch-icon\\.png|android-chrome-192x192\\.png|android-chrome-512x512\\.png|shivam_resume\\.pdf)",
+      "source": "/(og-image\\.png|favicon\\.ico|favicon\\.svg|favicon-16x16\\.png|favicon-32x32\\.png|apple-touch-icon\\.png|android-chrome-192x192\\.png|android-chrome-512x512\\.png|shivam_resume\\.pdf)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=86400" }
       ]
@@ -62,7 +62,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|screenshots/|portraits/|avatar-thumb\\.webp|avatar-thumb-68\\.webp|robots\\.txt|sitemap\\.xml|site\\.webmanifest|BingSiteAuth\\.xml|favicon|apple-touch-icon|android-chrome|og-image\\.png|shivam_resume\\.pdf|google9722c89122f79e8e\\.html).*)",
+      "source": "/((?!api/|assets/|fonts/|screenshots/|portraits/|robots\\.txt|sitemap\\.xml|site\\.webmanifest|BingSiteAuth\\.xml|favicon|apple-touch-icon|android-chrome|og-image\\.png|shivam_resume\\.pdf|google9722c89122f79e8e\\.html).*)",
       "destination": "/index.html"
     }
   ]

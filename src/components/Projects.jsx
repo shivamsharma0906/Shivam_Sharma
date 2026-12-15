@@ -16,6 +16,13 @@ import {
 import { PROJECTS_DATA } from '../data/projectsData'
 import ProjectCaseStudy from './ProjectCaseStudy'
 import { GitHubIcon } from './BrandIcons'
+import { SectionHeader } from './ui/SectionHeader'
+import { Tag } from './ui/Tag'
+import { CornerBrackets } from './ui/Icons'
+import { useRevealOnScroll } from '../hooks/useRevealOnScroll'
+import { SplitTextReveal } from './motion/SplitTextReveal'
+import { TiltedGlareCard } from './motion/TiltedGlareCard'
+import { Magnet } from './motion/Magnet'
 import './Projects.css'
 
 function getDomain(url) {
@@ -181,6 +188,7 @@ function ProjectPreviewStage({ project, isFlagship = false, onOpenLightbox }) {
         }}
         aria-label={`Inspect enlarged ${current.caption || project.name} screenshot`}
       >
+        <CornerBrackets />
         <AnimatePresence mode="wait">
           <Motion.img
             key={current.src}
@@ -364,186 +372,230 @@ export default function Projects() {
   const [lightboxState, setLightboxState] = useState(null)
   const [moreExpanded, setMoreExpanded] = useState(false)
   const caseStudyTriggerRef = useRef(null)
+  const { ref, visible } = useRevealOnScroll(0.06)
 
   const flagship = PROJECTS_DATA.find((p) => p.flagship) || PROJECTS_DATA[0]
   const secondaryPair = PROJECTS_DATA.filter((p) => !p.flagship && p.featured)
   const additionalList = PROJECTS_DATA.filter((p) => !p.flagship && !p.featured)
 
   return (
-    <section id="projects">
+    <section id="projects" ref={ref}>
       <div className="proj-container">
         {/* Section Heading */}
-        <Motion.div
-          className="proj-header"
-          initial={{ opacity: 0, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <div>
-            <h2 className="proj-title">
-              Featured <em className="title-outline">Projects.</em>
-            </h2>
-          </div>
-          <p className="proj-subtitle">
-            Selected work across software engineering, full-stack development and real-world business applications.
-          </p>
-        </Motion.div>
+        <div className={`rg-reveal${visible ? ' is-visible' : ''}`}>
+          <SectionHeader
+            index="05"
+            label="PROJECTS"
+            title={
+              <SplitTextReveal
+                text="Featured Projects."
+                mode="chars"
+                stagger={0.024}
+                accentFromWord="Projects."
+                accentClassName="rg-sec-title-accent"
+              />
+            }
+            subtitle="Selected work across software engineering, full-stack development and real-world business applications."
+          />
+        </div>
 
         {/* ── ROW 1: Upasthiti Full-Width Flagship Showcase (58% / 42%) ── */}
         {flagship && (
-          <Motion.article
-            className="proj-flagship-card"
-            style={{ '--proj-accent': flagship.accent }}
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.12 }}
-            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+          <Motion.div
+            className="proj-perspective-slot"
+            initial={{ opacity: 0, y: 28, rotateX: 6 }}
+            whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
+            viewport={{ once: true, amount: 0.1 }}
+            transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
           >
-            <div className="proj-flagship-preview">
-              <ProjectPreviewStage
-                project={flagship}
-                isFlagship
-                onOpenLightbox={(screens, startIdx) => setLightboxState({ screens, startIdx })}
-              />
-            </div>
+            <TiltedGlareCard maxTilt={4.5} glareOpacity={0.16}>
+              <article className="proj-flagship-card">
+                <div className="proj-flagship-preview rg-tilt-depth-2">
+                  <ProjectPreviewStage
+                    project={flagship}
+                    isFlagship
+                    onOpenLightbox={(screens, startIdx) => setLightboxState({ screens, startIdx })}
+                  />
+                </div>
 
-            <div className="proj-flagship-info">
-              <div className="proj-meta">
-                <span className="proj-flagship-badge">Featured Project</span>
-                <span className="proj-cat">{flagship.category}</span>
-              </div>
+                <div className="proj-flagship-info rg-tilt-depth-1">
+                  <div className="proj-meta">
+                    <Tag tone="red">01 / FEATURED</Tag>
+                    <span className="proj-cat">{flagship.category}</span>
+                  </div>
 
-              <h3 className="proj-card-title is-flagship">{flagship.name}</h3>
-              <p className="proj-card-desc">{flagship.description}</p>
+                  <h3 className="proj-card-title is-flagship">{flagship.name}</h3>
+                  <p className="proj-card-desc">{flagship.description}</p>
 
-              {flagship.features?.length > 0 && (
-                <ul className="proj-features-list" aria-label={`${flagship.name} implemented features`}>
-                  {flagship.features.map((feat) => (
-                    <li key={feat}>
-                      <Check size={13} className="proj-feat-icon" aria-hidden="true" />
-                      <span>{feat}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+                  {flagship.features?.length > 0 && (
+                    <ul className="proj-features-list" aria-label={`${flagship.name} implemented features`}>
+                      {flagship.features.map((feat, fIdx) => (
+                        <Motion.li
+                          key={feat}
+                          initial={{ opacity: 0, x: -8 }}
+                          whileInView={{ opacity: 1, x: 0 }}
+                          viewport={{ once: true, amount: 0.2 }}
+                          transition={{ duration: 0.35, delay: Math.min(fIdx * 0.05, 0.22) }}
+                        >
+                          <Check size={13} className="proj-feat-icon" aria-hidden="true" />
+                          <span>{feat}</span>
+                        </Motion.li>
+                      ))}
+                    </ul>
+                  )}
 
-              <div className="proj-tags">
-                {flagship.technologies.map((tech) => (
-                  <span key={tech} className="proj-tag">{tech}</span>
-                ))}
-              </div>
+                  <div className="proj-tags">
+                    {flagship.technologies.map((tech, tIdx) => (
+                      <Motion.span
+                        key={tech}
+                        className="proj-tag"
+                        initial={{ opacity: 0, y: 6 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, amount: 0.2 }}
+                        transition={{ duration: 0.28, delay: Math.min(tIdx * 0.04, 0.22) }}
+                      >
+                        {tech}
+                      </Motion.span>
+                    ))}
+                  </div>
 
-              <div className="proj-actions">
-                {flagship.liveUrl && (
-                  <a
-                    href={flagship.liveUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-primary proj-btn"
-                  >
-                    <span>Live Demo</span>
-                    <ArrowUpRight size={14} aria-hidden="true" />
-                  </a>
-                )}
+                  <div className="proj-actions">
+                    {flagship.liveUrl && (
+                      <Magnet strength={0.2}>
+                        <a
+                          href={flagship.liveUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-primary proj-btn"
+                        >
+                          <span>Live Demo</span>
+                          <ArrowUpRight size={14} aria-hidden="true" />
+                        </a>
+                      </Magnet>
+                    )}
 
-                <a
-                  href={flagship.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-secondary proj-btn"
-                >
-                  <GitHubIcon size={14} />
-                  <span>Source Code</span>
-                </a>
+                    <Magnet strength={0.2}>
+                      <a
+                        href={flagship.githubUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-secondary proj-btn"
+                      >
+                        <GitHubIcon size={14} />
+                        <span>Source Code</span>
+                      </a>
+                    </Magnet>
 
-                {flagship.caseStudy && (
-                  <button
-                    ref={caseStudyTriggerRef}
-                    type="button"
-                    className="proj-case-btn"
-                    onClick={() => setCaseStudyProject(flagship)}
-                  >
-                    <BookOpen size={14} aria-hidden="true" />
-                    <span>Explore Case Study</span>
-                  </button>
-                )}
-              </div>
-            </div>
-          </Motion.article>
+                    {flagship.caseStudy && (
+                      <Magnet strength={0.18}>
+                        <button
+                          ref={caseStudyTriggerRef}
+                          type="button"
+                          className="proj-case-btn"
+                          onClick={() => setCaseStudyProject(flagship)}
+                        >
+                          <BookOpen size={14} aria-hidden="true" />
+                          <span>Explore Case Study</span>
+                        </button>
+                      </Magnet>
+                    )}
+                  </div>
+                </div>
+              </article>
+            </TiltedGlareCard>
+          </Motion.div>
         )}
 
         {/* ── ROW 2: Balanced Two-Column Showcase (Juntoz & Navya) ── */}
         {secondaryPair.length > 0 && (
           <div className="proj-row-two">
             {secondaryPair.map((project, idx) => (
-              <Motion.article
+              <Motion.div
                 key={project.id}
-                className="proj-duo-card"
-                style={{ '--proj-accent': project.accent }}
-                initial={{ opacity: 0, y: 22 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.14 }}
+                className="proj-perspective-slot"
+                initial={{ opacity: 0, y: 26, rotateX: 6 }}
+                whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
+                viewport={{ once: true, amount: 0.12 }}
                 transition={{
-                  duration: 0.5,
+                  duration: 0.58,
                   delay: idx * 0.08,
-                  ease: [0.22, 1, 0.36, 1],
+                  ease: [0.16, 1, 0.3, 1],
                 }}
               >
-                <ProjectPreviewStage
-                  project={project}
-                  onOpenLightbox={(screens, startIdx) => setLightboxState({ screens, startIdx })}
-                />
+                <TiltedGlareCard maxTilt={5.5} glareOpacity={0.16}>
+                  <article className="proj-duo-card">
+                    <div className="rg-tilt-depth-2">
+                      <ProjectPreviewStage
+                        project={project}
+                        onOpenLightbox={(screens, startIdx) => setLightboxState({ screens, startIdx })}
+                      />
+                    </div>
 
-                <div className="proj-duo-body">
-                  <div className="proj-meta">
-                    <span className="proj-cat">{project.category}</span>
-                  </div>
+                    <div className="proj-duo-body rg-tilt-depth-1">
+                      <div className="proj-meta">
+                        <Tag tone="red">{`0${idx + 2} / FEATURED`}</Tag>
+                        <span className="proj-cat">{project.category}</span>
+                      </div>
 
-                  <h3 className="proj-card-title">{project.name}</h3>
-                  <p className="proj-card-desc">{project.description}</p>
+                      <h3 className="proj-card-title">{project.name}</h3>
+                      <p className="proj-card-desc">{project.description}</p>
 
-                  {project.features?.length > 0 && (
-                    <ul className="proj-features-list is-compact">
-                      {project.features.slice(0, 2).map((feat) => (
-                        <li key={feat}>
-                          <Check size={12} className="proj-feat-icon" aria-hidden="true" />
-                          <span>{feat}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                      {project.features?.length > 0 && (
+                        <ul className="proj-features-list is-compact">
+                          {project.features.slice(0, 2).map((feat) => (
+                            <li key={feat}>
+                              <Check size={12} className="proj-feat-icon" aria-hidden="true" />
+                              <span>{feat}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
 
-                  <div className="proj-tags">
-                    {project.technologies.map((tech) => (
-                      <span key={tech} className="proj-tag">{tech}</span>
-                    ))}
-                  </div>
+                      <div className="proj-tags">
+                        {project.technologies.map((tech, tIdx) => (
+                          <Motion.span
+                            key={tech}
+                            className="proj-tag"
+                            initial={{ opacity: 0, y: 5 }}
+                            whileInView={{ opacity: 1, y: 0 }}
+                            viewport={{ once: true, amount: 0.2 }}
+                            transition={{ duration: 0.26, delay: Math.min(tIdx * 0.04, 0.2) }}
+                          >
+                            {tech}
+                          </Motion.span>
+                        ))}
+                      </div>
 
-                  <div className="proj-actions">
-                    {project.liveUrl && (
-                      <a
-                        href={project.liveUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-primary proj-btn"
-                      >
-                        <span>Live Demo</span>
-                        <ArrowUpRight size={13} aria-hidden="true" />
-                      </a>
-                    )}
-                    <a
-                      href={project.githubUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn-secondary proj-btn"
-                    >
-                      <GitHubIcon size={14} />
-                      <span>Source Code</span>
-                    </a>
-                  </div>
-                </div>
-              </Motion.article>
+                      <div className="proj-actions">
+                        {project.liveUrl && (
+                          <Magnet strength={0.2}>
+                            <a
+                              href={project.liveUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="btn-primary proj-btn"
+                            >
+                              <span>Live Demo</span>
+                              <ArrowUpRight size={13} aria-hidden="true" />
+                            </a>
+                          </Magnet>
+                        )}
+                        <Magnet strength={0.2}>
+                          <a
+                            href={project.githubUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn-secondary proj-btn"
+                          >
+                            <GitHubIcon size={14} />
+                            <span>Source Code</span>
+                          </a>
+                        </Magnet>
+                      </div>
+                    </div>
+                  </article>
+                </TiltedGlareCard>
+              </Motion.div>
             ))}
           </div>
         )}
@@ -580,7 +632,7 @@ export default function Projects() {
               inert={!moreExpanded}
             >
               <div className="proj-more-list">
-                {additionalList.map((project) => {
+                {additionalList.map((project, addIdx) => {
                   const moreScreens = [
                     project.screenshot,
                     ...(project.additionalScreenshots || []),
@@ -606,6 +658,7 @@ export default function Projects() {
                       }}
                       aria-label={`Inspect ${project.name} screenshot gallery (${moreScreens.length} screens)`}
                     >
+                      <CornerBrackets />
                       <img
                         src={project.screenshot.src}
                         srcSet={project.screenshot.srcSet}
@@ -625,6 +678,7 @@ export default function Projects() {
 
                     <div className="proj-more-body">
                       <div className="proj-meta">
+                        <Tag tone="red">{`0${addIdx + 4} / MORE`}</Tag>
                         <span className="proj-cat">{project.category}</span>
                       </div>
                       <h3 className="proj-card-title">{project.name}</h3>

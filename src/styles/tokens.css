@@ -1,0 +1,160 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   Rain Gear Design System Tokens — Day (:root) & Night ([data-theme="night"])
+   All component colors, surfaces, chamfers, typography & motion reference here.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* ─── CORE PALETTE (Day — Rain Gear Reference) ─── */
+  --bg:             #E6E8EA;
+  --soft:           #CBD7D7;
+  --mid:            #4D4A4E;
+  --ink:            #111012;
+  --red:            #E0313F;
+  --red-ink:        #BA1E2E; /* 5.16:1 on #E6E8EA, 5.45:1 on #ECEEF0 */
+  --red-btn:        #BA1E2E; /* 6.34:1 with #FFFFFF in both Day & Night */
+  --red-on-panel:   #FF5A66; /* 5.60:1 on #1B1C1F */
+  --panel:          #1B1C1F;
+  --panel-deep:     #09090A;
+  --panel-border:   #2E3035;
+  --panel-text:     #E6E8EA;
+  --panel-muted:    #A5A2A8;
+  --white:          #FFFFFF;
+  --loader-bg:      #09090A;
+
+  /* ─── SURFACES & BORDERS ─── */
+  --glass-bg:             rgba(236, 238, 240, 0.78);
+  --glass-bg-subtle:      rgba(236, 238, 240, 0.56);
+  --glass-bg-cutout:      rgba(232, 234, 236, 0.36);
+  --glass-nav-bg:         rgba(240, 241, 242, 0.78);
+  --glass-nav-scrolled:   rgba(240, 241, 242, 0.92);
+  --glass-fallback:       #ECEEF0;
+  --glass-border:         rgba(255, 255, 255, 0.85);
+  --border-hairline:      rgba(17, 16, 18, 0.16);
+  --border-panel:         rgba(255, 255, 255, 0.14);
+  --border-mid:           rgba(77, 74, 78, 0.45);
+  --shot-border:          rgba(17, 16, 18, 0.18);
+  --wm-color:             #111012;
+  --wm-opacity:           0.92;
+  --topo-opacity:         0.38;
+  --shadow-filter:        drop-shadow(0 12px 24px rgba(17, 16, 18, 0.08));
+  --shadow-filter-lg:     drop-shadow(0 18px 34px rgba(17, 16, 18, 0.14));
+  --portrait-shadow:      drop-shadow(0 18px 30px rgba(17, 16, 18, 0.18));
+
+  /* ─── GITHUB HEATMAP & LANG BAR SCALE (Day: light-to-dark greys + top red) ─── */
+  --heat-0: #D8DCE0;
+  --heat-1: #A4A9AF;
+  --heat-2: #6B6C72;
+  --heat-3: #2B2A2E;
+  --heat-4: #E0313F;
+
+  --lang-0: #111012;
+  --lang-1: #E0313F;
+  --lang-2: #4D4A4E;
+  --lang-3: #7A7D82;
+  --lang-4: #A6ACB2;
+  --lang-5: #CBD7D7;
+
+  /* ─── TYPOGRAPHY FAMILIES ─── */
+  --font-display: "Archivo X", system-ui, sans-serif;
+  --font-sans:    "Sora", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono:    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-pixel:   "Silk", ui-monospace, monospace;
+
+  /* ─── TYPOGRAPHY SCALE ─── */
+  --fs-meta:        12px;
+  --fs-small-ui:    13px;
+  --fs-body:        16px;
+  --fs-card-title:  20px;
+  --fs-subsection:  24px;
+  --fs-section-h:   clamp(32px, 4.4vw, 56px);
+
+  /* ─── SHAPE LANGUAGE (Chamfered Clip-Paths, Near-Zero Radius) ─── */
+  --chamfer-lg:   polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  --chamfer-md:   polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  --chamfer-sm:   polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px));
+  --chamfer-logo: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+
+  /* ─── SPACING & LAYOUT ─── */
+  --container-max:  1440px;
+  --container-pad:  clamp(20px, 4.5vw, 64px);
+  --section-pad-y:  clamp(72px, 7.5vw, 108px);
+
+  /* ─── MOTION ─── */
+  --ease:        cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-reveal: cubic-bezier(0.16, 0.84, 0.24, 1);
+  --reveal-dur:  900ms;
+
+  /* ─── SEMANTIC UI TOKENS ─── */
+  --status-success:     #15803D;
+  --status-error:       var(--red-ink);
+  --status-error-bg:    rgba(186, 30, 46, 0.08);
+  --btn-secondary-hover-bg: var(--white);
+  --btn-secondary-hover-fg: var(--ink);
+  --btn-secondary-hover-bd: var(--ink);
+}
+
+:root[data-theme="night"] {
+  /* ─── CORE PALETTE (Night — Dark Industrial Variant) ─── */
+  --bg:             #0B0B0D;
+  --soft:           #16171B;
+  --mid:            #A5A2A8; /* 7.80:1 on #0B0B0D, 6.76:1 on #1B1C1F */
+  --ink:            #E6E8EA; /* 16.01:1 on #0B0B0D */
+  --red:            #E0313F;
+  --red-ink:        #FF5A66; /* 6.47:1 on #0B0B0D, 5.60:1 on #1B1C1F */
+  --red-btn:        #BA1E2E; /* 6.34:1 with #FFFFFF */
+  --red-on-panel:   #FF5A66;
+  --panel:          #1B1C1F;
+  --panel-deep:     #0E0E11;
+  --panel-border:   #2E3035;
+  --panel-text:     #E6E8EA;
+  --panel-muted:    #A5A2A8;
+
+  /* ─── NIGHT SURFACES & BORDERS ─── */
+  --glass-bg:             rgba(27, 28, 31, 0.72);
+  --glass-bg-subtle:      rgba(27, 28, 31, 0.56);
+  --glass-bg-cutout:      rgba(27, 28, 31, 0.52);
+  --glass-nav-bg:         rgba(27, 28, 31, 0.78);
+  --glass-nav-scrolled:   rgba(27, 28, 31, 0.92);
+  --glass-fallback:       #1B1C1F;
+  --glass-border:         rgba(255, 255, 255, 0.12);
+  --border-hairline:      #2E3035;
+  --border-panel:         #2E3035;
+  --border-mid:           rgba(165, 162, 168, 0.35);
+  --shot-border:          rgba(230, 232, 234, 0.24);
+  --wm-color:             #E6E8EA;
+  --wm-opacity:           0.2;
+  --topo-opacity:         0.24;
+  --shadow-filter:        drop-shadow(0 12px 24px rgba(0, 0, 0, 0.38));
+  --shadow-filter-lg:     drop-shadow(0 18px 34px rgba(0, 0, 0, 0.52));
+  --portrait-shadow:      drop-shadow(0 22px 38px rgba(0, 0, 0, 0.68)) drop-shadow(0 0 1px rgba(230, 232, 234, 0.14));
+
+  /* ─── GITHUB HEATMAP & LANG BAR SCALE (Night: dark-to-light greys + top red, protan/deutan-ordered) ─── */
+  --heat-0: #141518;
+  --heat-1: #2B2D33;
+  --heat-2: #484B54;
+  --heat-3: #6D707B;
+  --heat-4: #FF5A66;
+
+  --lang-0: #E6E8EA;
+  --lang-1: #E0313F;
+  --lang-2: #A5A2A8;
+  --lang-3: #6B6C72;
+  --lang-4: #44464D;
+  --lang-5: #2E3035;
+
+  --status-success:     #4ADE80;
+  --status-error:       var(--red-ink);
+  --status-error-bg:    rgba(255, 90, 102, 0.12);
+  --btn-secondary-hover-bg: var(--ink);
+  --btn-secondary-hover-fg: var(--bg);
+  --btn-secondary-hover-bd: var(--ink);
+}
+
+/* ─── MOBILE-ONLY SCALE & RHYTHM OVERRIDES (<= 767px) — Desktop Untouched ─── */
+@media (max-width: 767px) {
+  :root {
+    --container-pad: clamp(14px, 4.2vw, 20px);
+    --section-pad-y: clamp(44px, 9.5vw, 60px);
+    --fs-section-h: clamp(24px, 7.5vw, 34px);
+  }
+}

@@ -1,0 +1,43 @@
+.rg-tilt-perspective {
+  perspective: 1100px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rg-tilt-stage {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rg-tilt-perspective:hover .rg-tilt-stage {
+    will-change: transform;
+  }
+}
+
+@media (pointer: coarse), (max-width: 768px) {
+  .rg-tilt-stage {
+    transform-style: flat;
+  }
+}
+
+.rg-tilt-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  mix-blend-mode: soft-light;
+  clip-path: var(--chamfer-lg);
+}
+
+.rg-tilt-depth-1 {
+  transform: translateZ(16px);
+}
+
+.rg-tilt-depth-2 {
+  transform: translateZ(26px);
+}

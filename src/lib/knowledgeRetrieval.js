@@ -441,15 +441,15 @@ export function resolveInstantAction(query, history = []) {
     }
   }
 
-  // 2. Identity questions about the assistant
-  if (/^(who\s+are\s+you|what\s+are\s+you|what\s+is\s+your\s+name|are\s+you\s+(an?\s+)?(ai|bot|human|shivam)|tum\s+kaun\s+ho|aap\s+kaun\s+ho|kaun\s+ho\s+tum)[?!.\s]*$/i.test(q)) {
+  // 2. Identity & capabilities questions about the assistant
+  if (/^(who\s+are\s+you|what\s+are\s+you|what\s+is\s+your\s+name|are\s+you\s+(an?\s+)?(ai|bot|human|shivam)|what\s+can\s+you\s+do|help|menu|commands?|tum\s+kaun\s+ho|aap\s+kaun\s+ho|kaun\s+ho\s+tum)[?!.\s]*$/i.test(q)) {
     const text =
       lang === 'hinglish' || lang === 'hindi'
-        ? "Main Shivam AI hoon, ek AI portfolio assistant jo Shivam Sharma ke verified projects, experience, education aur skills ke baare mein sawalon ke jawab deta hai."
-        : "I'm Shivam AI, an AI portfolio assistant built to answer questions about Shivam Sharma's verified projects, work experience, education, and technical skills."
+        ? "Main Shivam AI hoon, ek AI portfolio assistant jo Shivam Sharma ke verified projects (Upasthiti, Juntoz, Navya, Lift & Fit), Juntoz work experience, B.Tech CSE (AI & ML), AWS scholarship aur technical stack ke baare mein sawalon ke jawab deta hai."
+        : "I'm Shivam AI, Shivam Sharma's portfolio assistant. Ask me about his verified projects (Upasthiti, Juntoz, Navya, Lift & Fit), work experience at Juntoz, B.Tech CSE (AI & ML) education, AWS scholarship, or technical stack — or ask for his resume or contact links."
     return {
       text,
-      sourceIds: ['about', 'projects'],
+      sourceIds: ['about', 'projects', 'skills', 'resume'],
       followUps: buildContextualFollowUps(null, ['about', 'projects']),
       mode: 'local-fast',
     }
@@ -487,9 +487,12 @@ export function resolveInstantAction(query, history = []) {
     }
   }
 
-  // 5. Direct GitHub / LinkedIn profile links
+  // 5. Direct GitHub / LinkedIn profile links (respect active project follow-ups like "github link")
+  const explicitPersonalProfile = /\b(shivam|profile|account)\b/i.test(norm)
+  const activeContextEntity = explicitPersonalProfile ? null : detectActiveEntity(raw, history)
+
   if (/^(open|show|view|go\s+to|give|send)?\s*(his\s+|shivam.?s\s+)?github(\s+profile|\s+link|\s+url)?(\s+show)?[?!.\s]*$/i.test(norm) &&
-      !detectActiveEntity(q, [])) {
+      !activeContextEntity) {
     return {
       text: "Here is Shivam's GitHub profile: github.com/shivamsharma0906.",
       sourceIds: ['github', 'projects'],
@@ -803,10 +806,35 @@ export function buildFallbackResponse(query, history = []) {
     }
   }
 
-  const secondary =
-    (detailed || (primary.entityId && chunks[1]?.entityId === primary.entityId)) && chunks.length > 1
-      ? `\n\n${chunks[1].content}`
-      : ''
+  const secondChunk = chunks[1]
+  const complementaryTopic =
+    Boolean(secondChunk) &&
+    secondChunk.id !== primary.id &&
+    (detailed ||
+      (secondChunk.category === primary.category && !primary.entityId) ||
+      /\b(and|also|both|learning|experience|education)\b/i.test(query))
+
+  const formatStructuredContent = (rawText) => {
+    let formatted = String(rawText || '').trim()
+    const markers = [
+      'Problem solved:',
+      "Shivam's contribution:",
+      'Key features:',
+      'Technologies:',
+      'Verification summary:',
+      'Engineering challenges solved:',
+      'Responsibilities:',
+      'Verified technologies used:',
+      'Current Areas of Focus:',
+    ]
+    for (const marker of markers) {
+      formatted = formatted.replace(new RegExp(`\\s*${marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'g'), `\n\n- **${marker}**`)
+    }
+    return formatted.replace(/\n{3,}/g, '\n\n').trim()
+  }
+
+  const primaryFormatted = formatStructuredContent(primary.content)
+  const secondary = complementaryTopic ? `\n\n${formatStructuredContent(secondChunk.content)}` : ''
 
   const hinglishPrefix =
     lang === 'hinglish' || lang === 'hindi'
@@ -814,7 +842,7 @@ export function buildFallbackResponse(query, history = []) {
       : ''
 
   return {
-    text: `${hinglishPrefix}${primary.content}${secondary}`,
+    text: `${hinglishPrefix}${primaryFormatted}${secondary}`,
     sources,
     followUpSuggestions,
     isFallback: true,

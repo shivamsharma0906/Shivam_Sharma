@@ -1,6 +1,9 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import { motion as Motion, AnimatePresence } from 'framer-motion'
-import { ArrowUpRight, Sparkles, X, Link2 } from 'lucide-react'
+import { ArrowUpRight, Sparkles, Link2 } from 'lucide-react'
+import { SectionHeader } from './ui/SectionHeader'
+import { useRevealOnScroll } from '../hooks/useRevealOnScroll'
+import { SplitTextReveal } from './motion/SplitTextReveal'
 import './Skills.css'
 
 /* ─── Verified Project References (mirrors Projects.jsx) ───────────────── */
@@ -696,126 +699,119 @@ const SKILL_CATEGORIES = [
 ]
 
 const ALL_SKILLS = SKILL_CATEGORIES.flatMap((c) => c.items)
+const DEFAULT_SKILL_ID = 'react'
+const CATEGORY_SHORT_LABELS = {
+  languages: 'Languages',
+  frontend: 'Frontend',
+  backend: 'Backend & DB',
+  aiml: 'Data & AI',
+  tools: 'Tools',
+  learning: 'Exploring',
+}
 
-function DetailCard({ skill, onClose, compact = false }) {
+function DetailCard({ skill, onSelectPeer, categoryTitle }) {
   if (!skill) return null
   const isLearning = skill.learningStatus === 'learning'
   const projects = (skill.relatedProjectIds || [])
     .map((pid) => VERIFIED_PROJECTS[pid])
     .filter(Boolean)
 
-  const connectedNames = (skill.connectedIds || [])
-    .map((cid) => ALL_SKILLS.find((s) => s.id === cid)?.name)
+  const connectedSkills = (skill.connectedIds || [])
+    .map((cid) => ALL_SKILLS.find((s) => s.id === cid))
     .filter(Boolean)
-    .slice(0, 4)
+    .slice(0, 5)
 
   return (
-    <Motion.div
-      className={`sk-detail-panel${compact ? ' is-inline' : ''}`}
-      style={{
-        '--tech-brand': skill.brandColor,
-        '--tech-brand-light': skill.lightBrandColor || skill.brandColor,
-      }}
-      initial={{ opacity: 0, y: 8 }}
+    <Motion.aside
+      key={skill.id}
+      className="sk-inspector-panel"
+      initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-      role="region"
-      aria-label={`${skill.name} details`}
+      exit={{ opacity: 0, y: -4 }}
+      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+      aria-live="polite"
+      aria-label={`${skill.name} inspector`}
     >
-      <div className="sk-detail-main">
-        <div className="sk-detail-icon">
+      <div className="sk-inspector-top">
+        <span className="sk-inspector-eyebrow">
+          {categoryTitle || 'STACK NODE'}
+        </span>
+        {isLearning && (
+          <span className="sk-detail-learning-badge">
+            <Sparkles size={11} aria-hidden="true" />
+            Exploring
+          </span>
+        )}
+      </div>
+
+      <div className="sk-inspector-head">
+        <span className="sk-inspector-icon" aria-hidden="true">
           <TechLogo id={skill.id} />
-        </div>
-        <div className="sk-detail-copy">
-          <div className="sk-detail-head">
-            <h3 className="sk-detail-name">{skill.name}</h3>
-            {isLearning && (
-              <span className="sk-detail-learning-badge">
-                <Sparkles size={11} aria-hidden="true" />
-                Currently Learning
-              </span>
-            )}
-          </div>
-          <p className="sk-detail-desc">{skill.description}</p>
-        </div>
+        </span>
+        <h3 className="sk-detail-name">{skill.name}</h3>
       </div>
 
-      <div className="sk-detail-meta">
-        {projects.length > 0 && (
-          <div className="sk-detail-group">
-            <span className="sk-detail-label">Used in</span>
-            <div className="sk-detail-links">
-              {projects.map((p) => (
-                <a
-                  key={p.id}
-                  href={p.demo || p.github}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="sk-proj-pill"
-                  aria-label={`Open ${p.title} project`}
-                >
-                  <span>{p.title}</span>
-                  <ArrowUpRight size={12} aria-hidden="true" />
-                </a>
-              ))}
-            </div>
-          </div>
-        )}
+      <p className="sk-detail-desc">{skill.description}</p>
 
-        {connectedNames.length > 0 && (
-          <div className="sk-detail-group">
-            <span className="sk-detail-label">
-              <Link2 size={11} aria-hidden="true" />
-              Paired with
-            </span>
-            <div className="sk-detail-peers">
-              {connectedNames.map((n) => (
-                <span key={n} className="sk-peer-pill">{n}</span>
-              ))}
-            </div>
+      {projects.length > 0 && (
+        <div className="sk-detail-group">
+          <span className="sk-detail-label">Verified Projects</span>
+          <div className="sk-detail-links">
+            {projects.map((p) => (
+              <a
+                key={p.id}
+                href={p.demo || p.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="sk-proj-pill"
+                aria-label={`Open ${p.title} project`}
+              >
+                <span>{p.title}</span>
+                <ArrowUpRight size={12} aria-hidden="true" />
+              </a>
+            ))}
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
-      <button
-        type="button"
-        className="sk-detail-close"
-        onClick={onClose}
-        aria-label={`Close ${skill.name} details`}
-      >
-        <X size={15} aria-hidden="true" />
-      </button>
-    </Motion.div>
+      {connectedSkills.length > 0 && (
+        <div className="sk-detail-group">
+          <span className="sk-detail-label">
+            <Link2 size={11} aria-hidden="true" />
+            Paired With
+          </span>
+          <div className="sk-detail-peers">
+            {connectedSkills.map((peer) => (
+              <button
+                key={peer.id}
+                type="button"
+                className="sk-peer-pill"
+                onClick={() => onSelectPeer(peer)}
+                title={`Inspect ${peer.name}`}
+              >
+                {peer.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </Motion.aside>
   )
 }
 
 export default function Skills() {
-  const [selectedId, setSelectedId] = useState(null)
+  const [activeTab, setActiveTab] = useState('all')
+  const [selectedId, setSelectedId] = useState(DEFAULT_SKILL_ID)
   const [hoveredId, setHoveredId] = useState(null)
-  const [isMobileLayout, setIsMobileLayout] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth < 768 : false
-  )
-
-  useEffect(() => {
-    const onResize = () => setIsMobileLayout(window.innerWidth < 768)
-    window.addEventListener('resize', onResize, { passive: true })
-    return () => window.removeEventListener('resize', onResize)
-  }, [])
-
-  useEffect(() => {
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape' && selectedId) {
-        setSelectedId(null)
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [selectedId])
 
   const selectedSkill = useMemo(
-    () => ALL_SKILLS.find((s) => s.id === selectedId) || null,
+    () => ALL_SKILLS.find((s) => s.id === selectedId) || ALL_SKILLS[0],
     [selectedId]
+  )
+
+  const selectedCategory = useMemo(
+    () => SKILL_CATEGORIES.find((c) => c.items.some((i) => i.id === selectedSkill?.id)) || null,
+    [selectedSkill]
   )
 
   const focusId = hoveredId || selectedId
@@ -828,184 +824,157 @@ export default function Skills() {
     [focusSkill]
   )
 
-  const handleSelect = (tech, cat) => {
-    const next = selectedId === tech.id ? null : tech.id
-    setSelectedId(next)
+  const visibleCategories = useMemo(
+    () =>
+      activeTab === 'all'
+        ? SKILL_CATEGORIES
+        : SKILL_CATEGORIES.filter((c) => c.id === activeTab),
+    [activeTab]
+  )
+
+  const handleSelectTech = (tech, cat) => {
+    setSelectedId(tech.id)
     window.dispatchEvent(
       new CustomEvent('skillcategorychange', {
-        detail: { category: next ? cat.sceneKey : 'all' },
+        detail: { category: cat?.sceneKey || 'all' },
       })
     )
   }
 
-  const handleCategoryEnter = (cat) => {
-    window.dispatchEvent(
-      new CustomEvent('skillcategorychange', { detail: { category: cat.sceneKey } })
-    )
+  const handleSelectTab = (tabId) => {
+    setActiveTab(tabId)
+    if (tabId !== 'all') {
+      const cat = SKILL_CATEGORIES.find((c) => c.id === tabId)
+      if (cat && !cat.items.some((i) => i.id === selectedId)) {
+        setSelectedId(cat.items[0].id)
+      }
+      window.dispatchEvent(
+        new CustomEvent('skillcategorychange', {
+          detail: { category: cat?.sceneKey || 'all' },
+        })
+      )
+    } else {
+      window.dispatchEvent(
+        new CustomEvent('skillcategorychange', { detail: { category: 'all' } })
+      )
+    }
   }
 
+  const { ref, visible } = useRevealOnScroll(0.06)
+
   return (
-    <section id="skills">
+    <section id="skills" ref={ref}>
       <div className="skills-container">
-        <Motion.div
-          className="skills-header"
-          initial={{ opacity: 0, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <div className="sk-header-main">
-            <h2 className="sk-title">
-              Technical <span className="sk-title-accent">Stack.</span>
-            </h2>
-            <p className="sk-subtitle">
-              Languages, frameworks and tools I use to build applications and explore machine learning.
-            </p>
-          </div>
-          <p className="sk-hint">
-            Select a technology to inspect project links and related stack connections.
-          </p>
-        </Motion.div>
+        <div className={`rg-reveal${visible ? ' is-visible' : ''}`}>
+          <SectionHeader
+            index="06"
+            label="SKILLS"
+            title={
+              <SplitTextReveal
+                text="Technical Stack."
+                mode="chars"
+                stagger={0.025}
+                accentFromWord="Stack."
+                accentClassName="rg-sec-title-accent"
+              />
+            }
+            subtitle="Core languages, frameworks and AI/ML tools across production apps and active coursework."
+          />
+        </div>
 
-        {/* Desktop & Tablet Persistent Detail Inspector Dock */}
-        {!isMobileLayout && (
-          <div className="sk-inspector-slot">
-            <AnimatePresence mode="wait">
-              {selectedSkill ? (
-                <DetailCard
-                  key={selectedSkill.id}
-                  skill={selectedSkill}
-                  onClose={() => setSelectedId(null)}
-                />
-              ) : (
-                <Motion.div
-                  key="placeholder"
-                  className="sk-inspector-idle"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  <span className="sk-idle-dot" aria-hidden="true" />
-                  <span>
-                    {focusSkill
-                      ? `${focusSkill.name} — ${focusSkill.description}`
-                      : 'Click any technology below to inspect practical usage and verified project links.'}
-                  </span>
-                </Motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        )}
+        {/* Category Filter Bar */}
+        <div className="sk-filter-bar" role="tablist" aria-label="Filter technical stack by discipline">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'all'}
+            className={`sk-filter-tab${activeTab === 'all' ? ' is-active' : ''}`}
+            onClick={() => handleSelectTab('all')}
+          >
+            <span>All</span>
+            <span className="sk-tab-count">{ALL_SKILLS.length}</span>
+          </button>
+          {SKILL_CATEGORIES.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === cat.id}
+              className={`sk-filter-tab${activeTab === cat.id ? ' is-active' : ''}`}
+              onClick={() => handleSelectTab(cat.id)}
+            >
+              <span>{CATEGORY_SHORT_LABELS[cat.id] || cat.title}</span>
+              <span className="sk-tab-count">{cat.items.length}</span>
+            </button>
+          ))}
+        </div>
 
-        {/* Balanced 2-Column Category Showcase */}
-        <div className="sk-categories-grid">
-          {SKILL_CATEGORIES.map((cat, catIdx) => {
-            const hasActiveInCat = Boolean(
-              selectedSkill && cat.items.some((i) => i.id === selectedSkill.id)
-            )
-            const hasRelatedInCat = Boolean(
-              focusSkill &&
-                cat.items.some((i) => i.id === focusSkill.id || connectedSet.has(i.id))
-            )
-
-            return (
-              <Motion.div
-                key={cat.id}
-                className={`sk-category${cat.learningGroup ? ' is-learning' : ''}${
-                  hasActiveInCat || hasRelatedInCat ? ' has-connection' : ''
-                }`}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.12 }}
-                transition={{
-                  duration: 0.5,
-                  delay: catIdx * 0.06,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                onMouseEnter={() => handleCategoryEnter(cat)}
-              >
-                {/* Decorative circuit trace */}
-                <svg className="sk-cat-circuit" viewBox="0 0 180 18" fill="none" aria-hidden="true">
-                  <path
-                    d="M0 9 H118 L128 3 H180"
-                    stroke="currentColor"
-                    strokeWidth="1"
-                    strokeOpacity="0.35"
-                  />
-                  <circle cx="128" cy="3" r="2" fill="currentColor" fillOpacity="0.65" />
-                </svg>
-
-                <div className="sk-cat-head">
-                  <h3 className="sk-cat-title">{cat.title}</h3>
+        {/* Split Workspace: Compact Grouped Chips + Sticky Dark Inspector */}
+        <div className="sk-workspace">
+          <div className="sk-matrix-card">
+            {visibleCategories.map((cat) => (
+              <div key={cat.id} className="sk-group-block">
+                <div className="sk-group-head">
+                  <h3 className="sk-group-title">{cat.title}</h3>
                   {cat.learningGroup && (
                     <span className="sk-learning-label">Active Exploration</span>
                   )}
                 </div>
 
-                <div className="sk-tech-grid">
-                  {cat.items.map((tech, idx) => {
-                    const isSelected = selectedId === tech.id
-                    const isHovered = hoveredId === tech.id
-                    const isRelated = Boolean(focusId && !isSelected && !isHovered && connectedSet.has(tech.id))
+                <div className="sk-chip-list">
+                  {cat.items.map((tech) => {
+                    const isSelected = selectedSkill?.id === tech.id
+                    const isRelated = Boolean(
+                      focusId && focusId !== tech.id && connectedSet.has(tech.id)
+                    )
 
                     return (
-                      <Motion.button
+                      <button
                         key={tech.id}
                         type="button"
-                        className={`sk-tech-btn${isSelected ? ' is-selected' : ''}${
-                          isHovered ? ' is-hovered' : ''
-                        }${isRelated ? ' is-related' : ''}${
-                          tech.learningStatus === 'learning' ? ' is-learning-node' : ''
+                        className={`sk-chip${isSelected ? ' is-selected' : ''}${
+                          isRelated ? ' is-related' : ''
                         }`}
-                        style={{
-                          '--tech-brand': tech.brandColor,
-                          '--tech-brand-light': tech.lightBrandColor || tech.brandColor,
-                        }}
-                        initial={{ opacity: 0, y: 10 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true, amount: 0.1 }}
-                        transition={{
-                          duration: 0.38,
-                          delay: Math.min(idx * 0.045, 0.25),
-                          ease: [0.22, 1, 0.36, 1],
-                        }}
-                        onClick={() => handleSelect(tech, cat)}
+                        onClick={() => handleSelectTech(tech, cat)}
                         onMouseEnter={() => setHoveredId(tech.id)}
                         onMouseLeave={() => setHoveredId(null)}
                         onFocus={() => setHoveredId(tech.id)}
                         onBlur={() => setHoveredId(null)}
                         aria-pressed={isSelected}
                       >
-                        <span className="sk-node-rail" aria-hidden="true" />
-                        <span className="sk-tech-icon-box">
+                        <span className="sk-chip-icon" aria-hidden="true">
                           <TechLogo id={tech.id} />
                         </span>
-                        <span className="sk-tech-name">{tech.name}</span>
+                        <span className="sk-chip-name">{tech.name}</span>
                         {tech.learningStatus === 'learning' && (
-                          <span className="sk-learning-dot" aria-label="Currently learning" />
+                          <span className="sk-learning-dot" title="Currently learning" />
                         )}
-                      </Motion.button>
+                      </button>
                     )
                   })}
                 </div>
+              </div>
+            ))}
+          </div>
 
-                {/* Mobile Inline Expandable Detail Panel (no page jump) */}
-                {isMobileLayout && (
-                  <AnimatePresence initial={false}>
-                    {hasActiveInCat && (
-                      <DetailCard
-                        key={selectedSkill.id}
-                        skill={selectedSkill}
-                        onClose={() => setSelectedId(null)}
-                        compact
-                      />
-                    )}
-                  </AnimatePresence>
-                )}
-              </Motion.div>
-            )
-          })}
+          <div className="sk-inspector-col">
+            <AnimatePresence mode="wait">
+              <DetailCard
+                key={selectedSkill?.id}
+                skill={selectedSkill}
+                categoryTitle={selectedCategory ? (CATEGORY_SHORT_LABELS[selectedCategory.id] || selectedCategory.title) : undefined}
+                onSelectPeer={(peer) => {
+                  const peerCat = SKILL_CATEGORIES.find((c) =>
+                    c.items.some((i) => i.id === peer.id)
+                  )
+                  if (activeTab !== 'all' && peerCat && peerCat.id !== activeTab) {
+                    setActiveTab('all')
+                  }
+                  handleSelectTech(peer, peerCat)
+                }}
+              />
+            </AnimatePresence>
+          </div>
         </div>
       </div>
     </section>

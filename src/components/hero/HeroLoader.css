@@ -1,0 +1,69 @@
+.rg-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Fixed architectural dark loader curtain (tokens: --loader-bg) with 10 alternating strips */
+.rg-loader-strip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: var(--loader-bg);
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+
+.rg-loader-word {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-family: var(--font-pixel);
+  font-size: clamp(28px, 6vw, 72px);
+  font-weight: 400;
+  line-height: 1;
+  color: var(--red);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  display: flex;
+  will-change: opacity;
+}
+
+.rg-loader-char {
+  opacity: 0;
+  position: relative;
+  display: inline-block;
+  will-change: opacity, transform;
+}
+
+/* Displaced red ghost silhouette effect from rain-gear.html */
+.rg-loader-char.is-glitch::after {
+  content: attr(data-c);
+  position: absolute;
+  left: -0.32em;
+  top: -0.18em;
+  color: var(--red);
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.rg-loader-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--red);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rg-loader {
+    display: none;
+  }
+}

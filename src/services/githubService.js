@@ -46,40 +46,6 @@ function writeCachedGitHubActivity(data) {
   }
 }
 
-function aggregateLanguageBytes(bytesByLang, repoCount) {
-  const totalBytes = Array.from(bytesByLang.values()).reduce((sum, n) => sum + n, 0)
-  if (totalBytes <= 0) return { items: [], totalBytes: 0, repoCount }
-
-  const sorted = Array.from(bytesByLang.entries())
-    .map(([name, bytes]) => ({
-      name,
-      bytes,
-      percent: Number(((bytes / totalBytes) * 100).toFixed(1)),
-    }))
-    .sort((a, b) => b.bytes - a.bytes)
-
-  const items = []
-  let otherBytes = 0
-
-  for (const item of sorted) {
-    if (items.length < 5 && item.percent >= 1.0) {
-      items.push(item)
-    } else {
-      otherBytes += item.bytes
-    }
-  }
-
-  if (otherBytes > 0) {
-    items.push({
-      name: 'Other',
-      bytes: otherBytes,
-      percent: Number(((otherBytes / totalBytes) * 100).toFixed(1)),
-    })
-  }
-
-  return { items, totalBytes, repoCount }
-}
-
 async function fetchAllOwnedRepos(signal) {
   const collected = []
   for (let page = 1; page <= 3; page++) {
@@ -123,48 +89,6 @@ async function fetchContributionsDirect(signal) {
   }
 }
 
-async function aggregateLanguagesClient(ownRepos, remainingQuota, signal) {
-  const candidates = ownRepos.filter((r) => !r.archived && r.size > 0 && r.languages_url)
-  const bytesByLang = new Map()
-  let scannedCount = 0
-
-  if (remainingQuota === null || remainingQuota >= candidates.length + 2) {
-    const chunkSize = 6
-    for (let i = 0; i < candidates.length; i += chunkSize) {
-      const slice = candidates.slice(i, i + chunkSize)
-      const results = await Promise.all(
-        slice.map((r) =>
-          fetch(r.languages_url, { signal })
-            .then((res) => (res.ok ? res.json() : null))
-            .catch(() => null)
-        )
-      )
-      for (const langMap of results) {
-        if (!langMap || typeof langMap !== 'object') continue
-        scannedCount++
-        for (const [lang, bytes] of Object.entries(langMap)) {
-          if (typeof bytes === 'number' && bytes > 0) {
-            bytesByLang.set(lang, (bytesByLang.get(lang) || 0) + bytes)
-          }
-        }
-      }
-    }
-    if (scannedCount > 0) {
-      return { ...aggregateLanguageBytes(bytesByLang, scannedCount), method: 'bytes' }
-    }
-  }
-
-  // Quota-safe fallback using actual non-fork repository size + primary language from /repos
-  let fallbackCount = 0
-  for (const r of candidates) {
-    if (!r.language || !r.size) continue
-    fallbackCount++
-    bytesByLang.set(r.language, (bytesByLang.get(r.language) || 0) + r.size * 1024)
-  }
-
-  return { ...aggregateLanguageBytes(bytesByLang, fallbackCount), method: 'repo-size' }
-}
-
 async function performFetch(signal) {
   // 1. Prefer same-origin serverless endpoint (GraphQL if GITHUB_TOKEN env configured)
   try {
@@ -194,10 +118,8 @@ async function performFetch(signal) {
     throw err
   }
 
-  const remainingHeader = profRes.headers.get('x-ratelimit-remaining')
-  const remainingQuota = remainingHeader !== null ? Number(remainingHeader) : null
   const profile = await profRes.json()
-  const languages = await aggregateLanguagesClient(ownRepos, remainingQuota, signal)
+  const languages = null
 
   const payload = {
     source: 'github-rest-client',

@@ -1,13 +1,13 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   Project Case Study Modal — Fullscreen Engineering Breakdown
-   Uses global design tokens from src/index.css (dark + light modes)
+   Project Case Study Modal — Rain Gear Spec Breakdown
+   Uses semantic tokens from src/styles/tokens.css (Day + Night)
    ═══════════════════════════════════════════════════════════════════════ */
 
 .pcs-backdrop {
   position: fixed;
   inset: 0;
   z-index: 2500;
-  background: rgba(3, 5, 10, 0.82);
+  background: rgba(11, 11, 13, 0.84);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   display: flex;
@@ -16,26 +16,18 @@
   padding: clamp(12px, 2.5vw, 28px);
 }
 
-[data-theme="light"] .pcs-backdrop {
-  background: rgba(15, 23, 42, 0.52);
-}
-
 .pcs-shell {
   width: 100%;
   max-width: 1120px;
   max-height: 92vh;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-h);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-elevated), 0 0 42px rgba(0, 240, 255, 0.12);
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--border-mid);
+  clip-path: var(--chamfer-lg);
+  filter: var(--shadow-filter-lg);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-}
-
-[data-theme="light"] .pcs-shell {
-  background: var(--surface);
-  border-color: var(--border);
 }
 
 .pcs-topbar {
@@ -44,8 +36,8 @@
   justify-content: space-between;
   gap: 16px;
   padding: 14px 24px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  border-bottom: 1px solid var(--panel-border);
   flex-shrink: 0;
 }
 
@@ -58,37 +50,51 @@
 
 .pcs-badge {
   font-family: var(--font-mono);
-  font-size: 11.5px;
-  padding: 3px 10px;
-  border-radius: var(--radius-full);
-  background: var(--cyan-dim);
-  border: 1px solid rgba(0, 240, 255, 0.34);
-  color: var(--accent-cyan);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: 4px 10px;
+  clip-path: var(--chamfer-sm);
+  background: var(--red-btn);
+  color: var(--white);
 }
 
 .pcs-category {
   font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--text-muted);
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--panel-muted);
 }
 
 .pcs-close-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--bg-secondary);
-  color: var(--text-secondary);
+  padding: 7px 14px;
+  clip-path: var(--chamfer-sm);
+  border: 1px solid var(--panel-border);
+  background: var(--panel-deep);
+  color: var(--panel-text);
   font-family: var(--font-mono);
-  font-size: 12px;
-  transition: border-color 0.2s ease, color 0.2s ease;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
 }
 
 .pcs-close-btn:hover {
-  border-color: var(--accent-cyan);
-  color: var(--accent-cyan);
+  border-color: var(--red-btn);
+  background: var(--red-btn);
+  color: var(--white);
+}
+
+.pcs-close-btn:focus-visible {
+  outline: 2px solid var(--red-on-panel);
+  outline-offset: -2px;
 }
 
 .pcs-scroll {
@@ -104,27 +110,27 @@
   flex-direction: column;
   gap: 14px;
   padding-bottom: 24px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 .pcs-title {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: clamp(28px, 4vw, 44px);
   font-weight: 800;
   line-height: 1.06;
   letter-spacing: -0.025em;
-  color: var(--text-primary);
+  color: var(--ink);
 }
 
 .pcs-title-sub {
-  color: var(--accent-cyan);
+  color: var(--red-ink);
 }
 
 .pcs-lead {
   font-family: var(--font-sans);
-  font-size: 16.5px;
+  font-size: 16px;
   line-height: 1.68;
-  color: var(--text-secondary);
+  color: var(--mid);
   max-width: 74ch;
 }
 
@@ -151,16 +157,18 @@
 
 .pcs-section h3,
 .pcs-card h3 {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: 19px;
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--ink);
 }
 
 .pcs-section-note {
   font-family: var(--font-mono);
-  font-size: 11.5px;
-  color: var(--text-muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--mid);
 }
 
 /* Gallery */
@@ -173,31 +181,38 @@
 .pcs-gal-btn {
   width: 30px;
   height: 30px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-secondary);
+  clip-path: var(--chamfer-sm);
+  border: 1px solid var(--border-mid);
+  background: var(--panel);
+  color: var(--panel-text);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: border-color 0.2s ease, color 0.2s ease;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
 .pcs-gal-btn:hover {
-  border-color: var(--accent-cyan);
-  color: var(--accent-cyan);
+  border-color: var(--red-btn);
+  background: var(--red-btn);
+  color: var(--white);
+}
+
+.pcs-gal-btn:focus-visible {
+  outline: 2px solid var(--red-ink);
+  outline-offset: -2px;
 }
 
 .pcs-gal-count {
   font-family: var(--font-mono);
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--mid);
 }
 
 .pcs-gallery-frame {
-  border-radius: var(--radius-md);
-  border: 1px solid var(--proj-stage-border);
-  background: var(--proj-stage-bg);
+  clip-path: var(--chamfer-md);
+  border: 1px solid var(--shot-border);
+  background: var(--panel-deep);
   overflow: hidden;
 }
 
@@ -211,7 +226,7 @@
 }
 
 .pcs-gallery-frame.is-mobile-shot {
-  background: radial-gradient(circle at 50% 35%, rgba(0, 240, 255, 0.1), var(--proj-stage-bg) 75%);
+  background: var(--panel-deep);
 }
 
 .pcs-gallery-frame.is-mobile-shot img {
@@ -220,17 +235,18 @@
   height: 420px;
   margin: 14px auto;
   object-fit: contain;
-  border-radius: 8px;
-  border: 1px solid var(--border-h);
+  border: 1px solid var(--shot-border);
 }
 
 .pcs-gallery-caption {
   padding: 10px 14px;
   font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--text-secondary);
-  border-top: 1px solid var(--border);
-  background: var(--surface);
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--panel-muted);
+  border-top: 1px solid var(--panel-border);
+  background: var(--panel);
 }
 
 /* Two-Column Problem / Contribution */
@@ -242,27 +258,40 @@
 
 .pcs-card {
   padding: 20px;
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  border: 1px solid var(--border);
+  clip-path: var(--chamfer-md);
+  background: var(--glass-fallback);
+  border: 1px solid var(--glass-border);
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .pcs-card,
+  .pcs-arch-wrap,
+  .pcs-stack-card,
+  .pcs-feature-item,
+  .pcs-challenge-row,
+  .pcs-result-card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(16px) saturate(120%);
+    -webkit-backdrop-filter: blur(16px) saturate(120%);
+  }
 }
 
 .pcs-card p {
   font-family: var(--font-sans);
   font-size: 14.5px;
   line-height: 1.65;
-  color: var(--text-secondary);
+  color: var(--mid);
 }
 
 /* Responsive System Architecture Diagram */
 .pcs-arch-wrap {
   padding: 20px;
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  border: 1px solid var(--border);
+  clip-path: var(--chamfer-md);
+  background: var(--glass-fallback);
+  border: 1px solid var(--glass-border);
 }
 
 .pcs-arch-grid {
@@ -276,19 +305,15 @@
   width: 100%;
   max-width: 520px;
   padding: 14px 18px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-h);
-  background: var(--bg-secondary);
+  clip-path: var(--chamfer-sm);
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
   text-align: center;
-}
-
-[data-theme="light"] .pcs-arch-node {
-  background: var(--surface-secondary);
 }
 
 .pcs-arch-node.pcs-arch-ext {
   border-style: dashed;
-  border-color: var(--aws-border);
+  border-color: var(--red);
 }
 
 .pcs-arch-tier {
@@ -297,26 +322,22 @@
   font-size: 10.5px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--accent-cyan);
+  color: var(--red-on-panel);
   margin-bottom: 3px;
 }
 
-.pcs-arch-node.pcs-arch-ext .pcs-arch-tier {
-  color: var(--aws-accent-text);
-}
-
 .pcs-arch-node h4 {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: 15.5px;
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--panel-text);
   margin-bottom: 3px;
 }
 
 .pcs-arch-node p {
   font-family: var(--font-sans);
   font-size: 13px;
-  color: var(--text-secondary);
+  color: var(--panel-muted);
   line-height: 1.45;
 }
 
@@ -331,14 +352,15 @@
 .pcs-conn-line {
   width: 2px;
   height: 18px;
-  background: linear-gradient(180deg, var(--accent-cyan), var(--accent-violet));
-  border-radius: 2px;
+  background: var(--red);
 }
 
 .pcs-conn-label {
   font-family: var(--font-mono);
   font-size: 11px;
-  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mid);
 }
 
 .pcs-arch-split {
@@ -364,9 +386,9 @@
 
 .pcs-stack-card {
   padding: 16px;
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  border: 1px solid var(--border);
+  clip-path: var(--chamfer-md);
+  background: var(--glass-fallback);
+  border: 1px solid var(--glass-border);
 }
 
 .pcs-stack-head {
@@ -377,24 +399,26 @@
 }
 
 .pcs-stack-icon {
-  color: var(--accent-cyan);
+  color: var(--red-ink);
 }
 
 .pcs-stack-head h4 {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: 14.5px;
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--ink);
 }
 
 .pcs-stack-list {
   list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 5px;
   font-family: var(--font-mono);
   font-size: 12px;
-  color: var(--text-secondary);
+  color: var(--mid);
 }
 
 /* Features & Challenges */
@@ -409,17 +433,17 @@
   align-items: flex-start;
   gap: 10px;
   padding: 13px 15px;
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  border: 1px solid var(--border);
+  clip-path: var(--chamfer-sm);
+  background: var(--glass-fallback);
+  border: 1px solid var(--glass-border);
   font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.5;
-  color: var(--text-secondary);
+  color: var(--ink);
 }
 
 .pcs-check-icon {
-  color: var(--accent-cyan);
+  color: var(--red-ink);
   flex-shrink: 0;
   margin-top: 2px;
 }
@@ -435,30 +459,31 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
   padding: 18px;
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  border: 1px solid var(--border);
+  clip-path: var(--chamfer-md);
+  background: var(--glass-fallback);
+  border: 1px solid var(--glass-border);
 }
 
 .pcs-ch-label {
   display: inline-block;
   font-family: var(--font-mono);
   font-size: 11px;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--accent-violet);
+  color: var(--ink);
   margin-bottom: 5px;
 }
 
 .pcs-ch-label.is-solution {
-  color: var(--accent-cyan);
+  color: var(--red-ink);
 }
 
 .pcs-ch-block p {
   font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.58;
-  color: var(--text-secondary);
+  color: var(--mid);
 }
 
 /* Results */
@@ -470,16 +495,16 @@
 
 .pcs-result-card {
   padding: 16px 18px;
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  border: 1px solid var(--border);
+  clip-path: var(--chamfer-md);
+  background: var(--glass-fallback);
+  border: 1px solid var(--glass-border);
 }
 
 .pcs-result-metric {
   font-family: var(--font-display);
   font-size: 20px;
-  font-weight: 800;
-  color: var(--accent-cyan);
+  font-weight: 900;
+  color: var(--red-ink);
   margin-bottom: 6px;
 }
 
@@ -487,7 +512,7 @@
   font-family: var(--font-sans);
   font-size: 13.5px;
   line-height: 1.55;
-  color: var(--text-secondary);
+  color: var(--mid);
 }
 
 @media (max-width: 820px) {

@@ -1,0 +1,53 @@
+.rg-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 27px;
+  padding: 6px 12px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  clip-path: var(--chamfer-sm);
+  border: 0;
+}
+
+.rg-tag-red {
+  background: var(--red-btn);
+  color: var(--white);
+}
+
+.rg-tag-dark {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  color: var(--panel-text);
+}
+
+.rg-tag-muted {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+button.rg-tag {
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease), transform 0.2s var(--ease);
+}
+
+button.rg-tag:hover {
+  background: var(--ink);
+  color: var(--bg);
+  transform: translateY(-2px);
+}
+
+button.rg-tag:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: -3px;
+}
+
+button.rg-tag-muted:focus-visible {
+  outline: 2px solid var(--red-ink);
+  outline-offset: -3px;
+}

@@ -1,0 +1,47 @@
+.rg-divider {
+  position: relative;
+  width: 100%;
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 0 var(--container-pad);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  pointer-events: none;
+}
+
+.rg-divider-line {
+  flex: 1;
+  height: 1px;
+  background: var(--border-hairline);
+}
+
+.rg-divider-chevrons {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.rg-divider-chev {
+  display: block;
+  width: 14px;
+  height: 8px;
+  background: var(--red);
+  transform: skewX(-28deg);
+}
+
+.rg-divider-chev.is-muted {
+  background: var(--mid);
+  opacity: 0.45;
+}
+
+.rg-divider-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--mid);
+  white-space: nowrap;
+}

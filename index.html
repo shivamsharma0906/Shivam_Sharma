@@ -11,10 +11,11 @@
     content="Explore Shivam Builds, the portfolio of Shivam Sharma, an AI/ML and full-stack developer from Kolkata, India. Discover projects, skills and experience." />
   <meta name="author" content="Shivam Sharma" />
   <meta name="robots" content="index, follow, max-image-preview:large" />
-  <meta name="theme-color" content="#03050A" />
+  <meta name="theme-color" content="#0B0B0D" />
 
-  <!-- Google Search Console Verification -->
+  <!-- Search Engine Verification (Google & Bing) -->
   <meta name="google-site-verification" content="xmPlZuJfZZNf_pI23lP60L2E_7XcXbeGAnRF8-dnS9k" />
+  <meta name="msvalidate.01" content="93F0CDE66EC372B83548330A7CBA7FD2" />
 
   <!-- Canonical URL (verified live HTTPS preferred host) -->
   <link rel="canonical" href="https://www.shivambuilds.tech/" />
@@ -49,19 +50,12 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/site.webmanifest" />
 
-  <!-- Google Fonts (non-render-blocking with clean fallback & swap) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Syne:wght@700;800&display=swap"
-    rel="stylesheet"
-    media="print"
-    onload="this.media='all'" />
-  <noscript>
-    <link
-      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Syne:wght@700;800&display=swap"
-      rel="stylesheet" />
-  </noscript>
+  <!-- Critical Self-Hosted OFL Fonts & LCP Portrait Preload -->
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/silk-400.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/archivo-x-900.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/sora.woff2" crossorigin />
+  <link rel="preload" as="image" href="/portraits/shivam-portrait-desktop.webp" media="(min-width: 641px)" />
+  <link rel="preload" as="image" href="/portraits/shivam-portrait-mobile.webp" media="(max-width: 640px)" />
 
   <!-- Structured Data (Verified Schema.org JSON-LD) -->
   <script type="application/ld+json">
@@ -222,12 +216,23 @@
 
   <script>
     (function () {
+      var theme = 'night';
       try {
         var saved = localStorage.getItem('portfolio-theme');
-        var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
-        document.documentElement.setAttribute('data-theme', theme);
+        if (saved === 'day' || saved === 'night') {
+          theme = saved;
+        } else if (saved === 'light') {
+          theme = 'day';
+        } else if (saved === 'dark') {
+          theme = 'night';
+        }
       } catch (e) {
-        document.documentElement.setAttribute('data-theme', 'dark');
+        theme = 'night';
+      }
+      document.documentElement.setAttribute('data-theme', theme);
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) {
+        meta.setAttribute('content', theme === 'night' ? '#0B0B0D' : '#E6E8EA');
       }
       if (window.location && window.location.protocol !== 'file:') {
         document.documentElement.classList.add('js-enabled');
@@ -240,18 +245,18 @@
     })();
   </script>
 
-  <!-- Critical initial theme surface so dark text/background never flash white before CSS chunks load -->
+  <!-- Critical initial Day / Night surface so page renders with zero flash before CSS chunks load -->
   <style>
     html, body {
       margin: 0;
       min-height: 100%;
-      background-color: #03050A;
-      color: #F5F7FF;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: #E6E8EA;
+      color: #111012;
+      font-family: "Sora", -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     }
-    html[data-theme="light"], html[data-theme="light"] body {
-      background-color: #F6F8FC;
-      color: #070910;
+    html[data-theme="night"], html[data-theme="night"] body {
+      background-color: #0B0B0D;
+      color: #E6E8EA;
     }
     html.js-enabled .prejs-shell {
       position: absolute;
@@ -267,20 +272,20 @@
       max-width: 1440px;
       margin: 0 auto;
       padding: 96px 24px 48px;
-      color: #F5F7FF;
+      color: #111012;
     }
-    .prejs-meta { color: #B4B9CC; font-size: 14px; margin: 0; }
-    .prejs-title { font-size: clamp(40px, 7vw, 72px); line-height: 1.05; margin: 12px 0; color: #F5F7FF; }
-    .prejs-role { color: #00F0FF; font-size: 20px; font-weight: 700; margin: 0 0 14px; }
-    .prejs-bio { color: #B4B9CC; font-size: 17px; max-width: 60ch; line-height: 1.65; margin: 0; }
+    .prejs-meta { color: #4D4A4E; font-size: 14px; margin: 0; }
+    .prejs-title { font-size: clamp(40px, 7vw, 72px); line-height: 1.05; margin: 12px 0; color: #111012; }
+    .prejs-role { color: #BA1E2E; font-size: 20px; font-weight: 700; margin: 0 0 14px; }
+    .prejs-bio { color: #4D4A4E; font-size: 17px; max-width: 60ch; line-height: 1.65; margin: 0; }
     .prejs-nav { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 16px; }
-    .prejs-nav a { color: #00F0FF; text-decoration: none; font-size: 14px; font-weight: 600; }
-    html[data-theme="light"] .prejs-shell,
-    html[data-theme="light"] .prejs-title { color: #070910; }
-    html[data-theme="light"] .prejs-meta,
-    html[data-theme="light"] .prejs-bio { color: #3E4A61; }
-    html[data-theme="light"] .prejs-role,
-    html[data-theme="light"] .prejs-nav a { color: #0284C7; }
+    .prejs-nav a { color: #BA1E2E; text-decoration: none; font-size: 14px; font-weight: 600; }
+    html[data-theme="night"] .prejs-shell,
+    html[data-theme="night"] .prejs-title { color: #E6E8EA; }
+    html[data-theme="night"] .prejs-meta,
+    html[data-theme="night"] .prejs-bio { color: #A5A2A8; }
+    html[data-theme="night"] .prejs-role,
+    html[data-theme="night"] .prejs-nav a { color: #FF5A66; }
   </style>
 </head>
 
@@ -302,7 +307,7 @@
       </nav>
     </main>
   </div>
-  <script type="module" src="/src/main.jsx"></script>
+  <script type="module" src="/src/main.tsx"></script>
 </body>
 
 </html>
