@@ -165,7 +165,7 @@ export default function About() {
                     />
                     <img
                       src="/portraits/shivam-portrait-desktop.webp"
-                      alt="Portrait of Shivam Sharma"
+                      alt="Portrait of Shivam Sharma, AI/ML and full-stack developer based in Kolkata, India"
                       width="660"
                       height="825"
                       sizes="(max-width: 640px) min(90vw, 380px), (max-width: 1024px) 420px, 460px"
@@ -204,11 +204,23 @@ export default function About() {
                 initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.45, delay: 0.08, ease: EASE_OUT }}
+              >
+                Welcome to <span className="about-key">Shivam Builds</span>, the personal
+                portfolio of <span className="about-key">Shivam Sharma</span>, an AI/ML
+                and full-stack developer based in Kolkata, India.
+              </Motion.p>
+
+              <Motion.p
+                className="about-para"
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
                 transition={{ duration: 0.45, delay: 0.12, ease: EASE_OUT }}
               >
                 I&apos;m a third-year Computer Science and Engineering student at{' '}
-                <span className="about-key">Techno Main Salt Lake</span>, Kolkata,
-                specializing in Artificial Intelligence and Machine Learning.
+                <span className="about-key">Techno Main Salt Lake</span>, specializing in
+                Artificial Intelligence and Machine Learning.
               </Motion.p>
 
               <Motion.p
@@ -270,7 +282,6 @@ export default function About() {
               target="_blank"
               rel="noopener noreferrer"
               className="about-scholar-card"
-              aria-label="AWS AI & ML Scholar 2026 programme details (opens in a new tab)"
               initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
@@ -307,7 +318,10 @@ export default function About() {
 
               <div className="about-scholar-body">
                 <div className="about-scholar-head">
-                  <h4 className="about-scholar-title">AWS AI &amp; ML Scholar 2026</h4>
+                  <h4 className="about-scholar-title">
+                    AWS AI &amp; ML Scholar 2026
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </h4>
                   <ExternalLink size={15} className="about-scholar-ext" aria-hidden="true" />
                 </div>
                 <p className="about-scholar-desc">
@@ -341,7 +355,7 @@ export default function About() {
                 href="#contact"
                 className="btn-secondary about-cta"
                 onClick={smoothScrollTo('#contact')}
-                aria-label="Navigate to Contact section"
+                aria-label="Let's Connect — navigate to Contact section"
               >
                 <span>Let&apos;s Connect</span>
                 <ArrowUpRight size={15} aria-hidden="true" />

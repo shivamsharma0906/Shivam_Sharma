@@ -229,7 +229,7 @@ function TimelineMilestone({ entry, index, shouldReduceMotion, onNavigateProject
                   href={`#projects`}
                   className="exp-action-link"
                   onClick={onNavigateProject(relatedProject)}
-                  aria-label={`View related project showcase for ${relatedProject.name}`}
+                  aria-label={`View Related Projects — ${relatedProject.name}`}
                 >
                   <span>View Related Projects</span>
                   <ArrowUpRight size={14} aria-hidden="true" />

@@ -37,16 +37,24 @@ export default function Navbar() {
       const scrollY = window.scrollY
       setScrolled(scrollY > 36)
 
+      if (scrollY <= 10) {
+        setActive('')
+        return
+      }
+
       let current = ''
       for (const item of NAV_ITEMS) {
         const el = document.querySelector(item.href)
-        if (el && window.scrollY >= el.offsetTop - 150) current = item.label
+        if (el && scrollY >= el.offsetTop - 150) current = item.label
       }
       setActive(current)
     }
-    onScroll()
+    const rafId = window.requestAnimationFrame(onScroll)
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    return () => {
+      window.cancelAnimationFrame(rafId)
+      window.removeEventListener('scroll', onScroll)
+    }
   }, [])
 
   useEffect(() => {
@@ -70,7 +78,7 @@ export default function Navbar() {
           <a
             className="nav-logo"
             href="#hero"
-            aria-label="Shivam Sharma — Back to top"
+            aria-label="Shivam Builds — Shivam Sharma, back to top"
             onClick={(e) => {
               e.preventDefault()
               scrollTo('#hero')
@@ -78,7 +86,8 @@ export default function Navbar() {
           >
             <span className="nav-avatar" aria-hidden="true">
               <img
-                src="/avatar-thumb.webp"
+                src="/avatar-thumb-68.webp"
+                srcSet="/avatar-thumb-68.webp 1x, /avatar-thumb.webp 2x"
                 alt=""
                 width={34}
                 height={34}

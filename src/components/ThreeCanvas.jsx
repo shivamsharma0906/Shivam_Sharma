@@ -51,7 +51,7 @@ const SKILL_PALETTES = {
 }
 
 /* ─── Restored + Elevated Wireframe Globe ("NeuralCore") ─────────────── */
-function WireframeGlobe({ isLight, scrollRef, pointerRef, pausedRef, skillCatRef }) {
+function WireframeGlobe({ isLight, isLowPower, scrollRef, pointerRef, pausedRef, skillCatRef }) {
   const groupRef = useRef()
   const innerMeshRef = useRef()
   const outerMatRef = useRef()
@@ -108,7 +108,7 @@ function WireframeGlobe({ isLight, scrollRef, pointerRef, pausedRef, skillCatRef
   return (
     <group ref={groupRef} position={[2.05, 0.08, -0.35]}>
       <mesh>
-        <icosahedronGeometry args={[2.52, 3]} />
+        <icosahedronGeometry args={[2.52, isLowPower ? 2 : 3]} />
         <meshBasicMaterial
           ref={outerMatRef}
           color={isLight ? '#0284C7' : '#00F0FF'}
@@ -119,7 +119,7 @@ function WireframeGlobe({ isLight, scrollRef, pointerRef, pausedRef, skillCatRef
         />
       </mesh>
       <mesh ref={innerMeshRef}>
-        <icosahedronGeometry args={[1.82, 2]} />
+        <icosahedronGeometry args={[1.82, isLowPower ? 1 : 2]} />
         <meshBasicMaterial
           ref={innerMatRef}
           color={isLight ? '#6346E8' : '#7957FF'}
@@ -130,7 +130,7 @@ function WireframeGlobe({ isLight, scrollRef, pointerRef, pausedRef, skillCatRef
         />
       </mesh>
       <mesh rotation={[Math.PI / 2.4, 0.25, 0]}>
-        <torusGeometry args={[2.92, 0.015, 8, 96]} />
+        <torusGeometry args={[2.92, 0.015, 6, isLowPower ? 56 : 96]} />
         <meshBasicMaterial
           ref={ringMatRef}
           color={isLight ? '#0284C7' : '#00F0FF'}
@@ -140,7 +140,7 @@ function WireframeGlobe({ isLight, scrollRef, pointerRef, pausedRef, skillCatRef
         />
       </mesh>
       <mesh>
-        <sphereGeometry args={[1.38, 28, 28]} />
+        <sphereGeometry args={[1.38, isLowPower ? 18 : 28, isLowPower ? 18 : 28]} />
         <meshBasicMaterial color={isLight ? '#F6F8FC' : '#03050A'} transparent opacity={isLight ? 0.24 : 0.22} />
       </mesh>
     </group>
@@ -491,7 +491,11 @@ function CameraRig({ pointerRef, pausedRef }) {
 function hasWebGL() {
   try {
     const canvas = document.createElement('canvas')
-    return !!(window.WebGLRenderingContext && (canvas.getContext('webgl') || canvas.getContext('webgl2')))
+    const opts = { failIfMajorPerformanceCaveat: true }
+    return !!(
+      window.WebGLRenderingContext &&
+      (canvas.getContext('webgl2', opts) || canvas.getContext('webgl', opts))
+    )
   } catch {
     return false
   }
@@ -605,7 +609,7 @@ export default function ThreeCanvas() {
         }}
       >
         <Float speed={1.2} rotationIntensity={0.35} floatIntensity={0.7}>
-          <WireframeGlobe isLight={isLight} scrollRef={scrollRef} pointerRef={pointerRef} pausedRef={pausedRef} skillCatRef={skillCatRef} />
+          <WireframeGlobe isLight={isLight} isLowPower={isLowPower} scrollRef={scrollRef} pointerRef={pointerRef} pausedRef={pausedRef} skillCatRef={skillCatRef} />
           <NeuralNetworkField isLight={isLight} isLowPower={isLowPower} scrollRef={scrollRef} pausedRef={pausedRef} />
         </Float>
 

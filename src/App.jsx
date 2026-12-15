@@ -33,17 +33,17 @@ function App() {
     const isNarrow = typeof window !== 'undefined' && window.innerWidth < 768
     const revealContent = () => setMountSections(true)
     const revealHeavy = () => {
+      setMountSections(true)
       setMountWebGL(true)
       setMountChatbot(true)
     }
 
-    // Keep hero interactive & fast while mounting the 3D neural globe as soon as first paint completes
-    const cancelSections = scheduleIdle(revealContent, 650)
-    const cancelWebGL = scheduleIdle(() => setMountWebGL(true), isNarrow ? 320 : 120)
+    // Mount below-the-fold sections right after first paint idle; keep hero FCP/LCP fast
+    const cancelSections = scheduleIdle(revealContent, 250)
+    const cancelWebGL = scheduleIdle(() => setMountWebGL(true), isNarrow ? 700 : 250)
     const cancelChat = setTimeout(() => setMountChatbot(true), 2400)
 
     const onFirstInteraction = () => {
-      revealContent()
       revealHeavy()
     }
     window.addEventListener('scroll', onFirstInteraction, { once: true, passive: true })
@@ -51,7 +51,7 @@ function App() {
 
     return () => {
       cancelSections()
-      clearTimeout(cancelWebGL)
+      cancelWebGL()
       clearTimeout(cancelChat)
       window.removeEventListener('scroll', onFirstInteraction)
       window.removeEventListener('pointerdown', onFirstInteraction)

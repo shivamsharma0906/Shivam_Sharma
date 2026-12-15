@@ -435,7 +435,7 @@ function InteractiveTerminal({ reducedMotion }) {
             resetTilt()
           }}
           aria-expanded={!minimized}
-          aria-label={minimized ? 'Open interactive terminal' : 'Minimize terminal to view 3D wireframe globe'}
+          aria-label={minimized ? 'Open Terminal — interactive developer shell' : 'Minimize terminal to view 3D wireframe globe'}
           title={minimized ? 'Open Terminal' : 'Minimize Terminal'}
         >
           {minimized ? <Maximize2 size={12} aria-hidden="true" /> : <Minimize2 size={12} aria-hidden="true" />}
@@ -658,7 +658,6 @@ export default function Hero() {
               target="_blank"
               rel="noopener noreferrer"
               className="hero-scholar-badge"
-              aria-label="AWS AI & ML Scholars official programme information (opens in a new tab)"
               initial={reducedMotion ? false : { y: 12 }}
               animate={{ y: 0 }}
               transition={{ duration: 0.35, delay: 0.5, ease: EASE_OUT }}
@@ -671,6 +670,7 @@ export default function Hero() {
               <span className="hero-scholar-text">
                 AWS AI &amp; ML Scholar &apos;26 <span className="hero-scholar-sep" aria-hidden="true">·</span>{' '}
                 <span className="hero-scholar-rank">Top 4,500 Globally</span>
+                <span className="sr-only"> (opens official programme details in a new tab)</span>
               </span>
               <ArrowUpRight size={13} className="hero-scholar-ext" aria-hidden="true" />
             </Motion.a>
@@ -707,7 +707,7 @@ export default function Hero() {
                   className="btn-secondary hero-cta-btn"
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="Download Shivam Sharma resume PDF"
+                  aria-label="Download Resume PDF for Shivam Sharma"
                   reducedMotion={Boolean(reducedMotion)}
                 >
                   <Download size={13} aria-hidden="true" />

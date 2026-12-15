@@ -60,10 +60,17 @@ const AVATAR_SRC = path.join(BACKUP_DIR, 'avatar-thumb.webp');
 const AVATAR_PUBLIC = path.join(PUBLIC_DIR, 'avatar-thumb.webp');
 
 async function restoreAvatarThumb() {
+  const srcPath = fs.existsSync(AVATAR_SRC) ? AVATAR_SRC : AVATAR_PUBLIC;
   if (fs.existsSync(AVATAR_SRC)) {
     await fsp.copyFile(AVATAR_SRC, AVATAR_PUBLIC);
     const stat = await fsp.stat(AVATAR_PUBLIC);
     console.log(`[avatar] Restored avatar-thumb.webp -> ${(stat.size / 1024).toFixed(1)}KB`);
+  }
+  if (fs.existsSync(srcPath)) {
+    const thumb68Path = path.join(PUBLIC_DIR, 'avatar-thumb-68.webp');
+    const buf68 = await sharp(srcPath).resize(68, 68, { fit: 'cover', position: 'top' }).webp({ quality: 84, effort: 6 }).toBuffer();
+    await fsp.writeFile(thumb68Path, buf68);
+    console.log(`[avatar] avatar-thumb-68.webp (68x68) -> ${(buf68.length / 1024).toFixed(1)}KB`);
   }
 }
 
@@ -179,8 +186,8 @@ async function generateFavicons() {
 
   const manifest = {
     name: 'Shivam Builds | Shivam Sharma – AI/ML & Full-Stack Developer',
-    short_name: 'Shivam Sharma',
-    description: 'Portfolio of Shivam Sharma — AI/ML student at Techno Main Salt Lake & Full-Stack Developer.',
+    short_name: 'Shivam Builds',
+    description: 'Explore Shivam Builds, the portfolio of Shivam Sharma, an AI/ML and full-stack developer from Kolkata, India.',
     start_url: '/',
     display: 'standalone',
     background_color: '#03050A',
@@ -266,9 +273,9 @@ async function generateOgImage() {
     <rect x="786" y="100" width="348" height="433" rx="20" fill="#0A0C16" stroke="#00F0FF" stroke-opacity="0.4" stroke-width="1.5"/>
 
     <!-- Top brand pill -->
-    <rect x="68" y="88" width="290" height="36" rx="18" fill="#0A0C16" stroke="#00F0FF" stroke-opacity="0.35"/>
+    <rect x="68" y="88" width="332" height="36" rx="18" fill="#0A0C16" stroke="#00F0FF" stroke-opacity="0.35"/>
     <circle cx="90" cy="106" r="5" fill="#00F5A0"/>
-    <text x="106" y="111" fill="#B4B9CC" font-family="Consolas, 'Courier New', monospace" font-size="14" letter-spacing="0.5">OPEN TO INTERNSHIPS · KOLKATA</text>
+    <text x="106" y="111" fill="#B4B9CC" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="700" letter-spacing="0.6">SHIVAM BUILDS · KOLKATA, INDIA</text>
 
     <!-- Main Name -->
     <text x="68" y="232" fill="#F5F7FF" font-family="'Segoe UI', Arial, sans-serif" font-weight="800" font-size="84" letter-spacing="-2">Shivam</text>

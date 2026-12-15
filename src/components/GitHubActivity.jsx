@@ -257,7 +257,7 @@ export default function GitHubActivity() {
         </Motion.div>
 
         {loading && !data && (
-          <div className="gh-skeleton-wrap" aria-busy="true" aria-label="Loading GitHub activity">
+          <div className="gh-skeleton-wrap" role="status" aria-busy="true" aria-label="Loading GitHub activity">
             <div className="gh-skeleton-bar" />
             <div className="gh-skeleton-heatmap" />
             <div className="gh-skeleton-grid">

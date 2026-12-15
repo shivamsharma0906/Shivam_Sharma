@@ -30,9 +30,9 @@ export default function Footer() {
             <div className="footer-logo-name">
               Shivam Sharma<span className="footer-dot">.</span>
             </div>
-            <div className="footer-logo-sub">AI/ML &amp; Full-Stack Developer</div>
+            <div className="footer-logo-sub">Shivam Builds · AI/ML &amp; Full-Stack Developer</div>
             <p className="footer-bio">
-              Building practical intelligent applications and responsive web software.
+              Shivam Builds is the portfolio of Shivam Sharma, showcasing practical AI/ML systems and full-stack web software.
             </p>
           </div>
 
@@ -89,7 +89,7 @@ export default function Footer() {
 
         <div className="footer-bottom">
           <span className="footer-copy">
-            &copy; {new Date().getFullYear()} Shivam Sharma · Kolkata, India
+            &copy; {new Date().getFullYear()} Shivam Builds · Shivam Sharma · Kolkata, India
           </span>
           <button
             type="button"

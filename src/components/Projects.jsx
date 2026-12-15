@@ -198,7 +198,7 @@ function ProjectPreviewStage({ project, isFlagship = false, onOpenLightbox }) {
             alt={current.alt}
             width={current.width}
             height={current.height}
-            loading={isFlagship ? 'eager' : 'lazy'}
+            loading="lazy"
             decoding="async"
             initial={{ opacity: 0.35 }}
             animate={{ opacity: 1 }}
@@ -562,103 +562,107 @@ export default function Projects() {
               <ChevronDown size={15} className="proj-more-chevron" aria-hidden="true" />
             </button>
 
-            <AnimatePresence initial={false}>
-              {moreExpanded && (
-                <Motion.div
-                  id="more-projects-panel"
-                  className="proj-more-panel"
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-                  style={{ overflow: 'hidden' }}
-                >
-                  <div className="proj-more-list">
-                    {additionalList.map((project) => {
-                      const moreScreens = [
-                        project.screenshot,
-                        ...(project.additionalScreenshots || []),
-                        ...(project.mobileScreenshot ? [project.mobileScreenshot] : []),
-                      ].filter(Boolean)
+            <Motion.div
+              id="more-projects-panel"
+              className="proj-more-panel"
+              initial={false}
+              animate={
+                moreExpanded
+                  ? { height: 'auto', opacity: 1 }
+                  : { height: 0, opacity: 0 }
+              }
+              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+              style={{
+                overflow: 'hidden',
+                visibility: moreExpanded ? 'visible' : 'hidden',
+              }}
+              aria-hidden={!moreExpanded}
+              inert={!moreExpanded}
+            >
+              <div className="proj-more-list">
+                {additionalList.map((project) => {
+                  const moreScreens = [
+                    project.screenshot,
+                    ...(project.additionalScreenshots || []),
+                    ...(project.mobileScreenshot ? [project.mobileScreenshot] : []),
+                  ].filter(Boolean)
 
-                      return (
-                      <article
-                        key={project.id}
-                        className="proj-more-row"
-                        style={{ '--proj-accent': project.accent }}
-                      >
-                        <div
-                          className="proj-more-thumb"
-                          onClick={() => setLightboxState({ screens: moreScreens, startIdx: 0 })}
-                          role="button"
-                          tabIndex={0}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault()
-                              setLightboxState({ screens: moreScreens, startIdx: 0 })
-                            }
-                          }}
-                          aria-label={`Inspect ${project.name} screenshot gallery (${moreScreens.length} screens)`}
+                  return (
+                  <article
+                    key={project.id}
+                    className="proj-more-row"
+                    style={{ '--proj-accent': project.accent }}
+                  >
+                    <div
+                      className="proj-more-thumb"
+                      onClick={() => setLightboxState({ screens: moreScreens, startIdx: 0 })}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          setLightboxState({ screens: moreScreens, startIdx: 0 })
+                        }
+                      }}
+                      aria-label={`Inspect ${project.name} screenshot gallery (${moreScreens.length} screens)`}
+                    >
+                      <img
+                        src={project.screenshot.src}
+                        srcSet={project.screenshot.srcSet}
+                        sizes="(max-width: 640px) 90vw, 220px"
+                        alt={project.screenshot.alt}
+                        width={project.screenshot.width}
+                        height={project.screenshot.height}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      {moreScreens.length > 1 && (
+                        <span className="proj-more-count">
+                          {moreScreens.length} screens
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="proj-more-body">
+                      <div className="proj-meta">
+                        <span className="proj-cat">{project.category}</span>
+                      </div>
+                      <h3 className="proj-card-title">{project.name}</h3>
+                      <p className="proj-card-desc">{project.description}</p>
+                      <div className="proj-tags">
+                        {project.technologies.map((tech) => (
+                          <span key={tech} className="proj-tag">{tech}</span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="proj-more-actions">
+                      {project.liveUrl && (
+                        <a
+                          href={project.liveUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-primary proj-btn"
                         >
-                          <img
-                            src={project.screenshot.src}
-                            srcSet={project.screenshot.srcSet}
-                            sizes="(max-width: 640px) 90vw, 220px"
-                            alt={project.screenshot.alt}
-                            width={project.screenshot.width}
-                            height={project.screenshot.height}
-                            loading="lazy"
-                            decoding="async"
-                          />
-                          {moreScreens.length > 1 && (
-                            <span className="proj-more-count">
-                              {moreScreens.length} screens
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="proj-more-body">
-                          <div className="proj-meta">
-                            <span className="proj-cat">{project.category}</span>
-                          </div>
-                          <h3 className="proj-card-title">{project.name}</h3>
-                          <p className="proj-card-desc">{project.description}</p>
-                          <div className="proj-tags">
-                            {project.technologies.map((tech) => (
-                              <span key={tech} className="proj-tag">{tech}</span>
-                            ))}
-                          </div>
-                        </div>
-
-                        <div className="proj-more-actions">
-                          {project.liveUrl && (
-                            <a
-                              href={project.liveUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="btn-primary proj-btn"
-                            >
-                              <span>Live Demo</span>
-                              <ArrowUpRight size={13} aria-hidden="true" />
-                            </a>
-                          )}
-                          <a
-                            href={project.githubUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="btn-secondary proj-btn"
-                          >
-                            <GitHubIcon size={14} />
-                            <span>Source Code</span>
-                          </a>
-                        </div>
-                      </article>
-                      )
-                    })}
-                  </div>
-                </Motion.div>
-              )}
-            </AnimatePresence>
+                          <span>Live Demo</span>
+                          <ArrowUpRight size={13} aria-hidden="true" />
+                        </a>
+                      )}
+                      <a
+                        href={project.githubUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-secondary proj-btn"
+                      >
+                        <GitHubIcon size={14} />
+                        <span>Source Code</span>
+                      </a>
+                    </div>
+                  </article>
+                  )
+                })}
+              </div>
+            </Motion.div>
           </div>
         )}
       </div>
