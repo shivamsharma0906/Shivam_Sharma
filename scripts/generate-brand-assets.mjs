@@ -17,7 +17,6 @@ const BACKUP_DIR = path.resolve(PORTFOLIO_ROOT, '..', 'source-assets-backup');
 const UNUSED_PUBLIC_FILES = [
   'my-image.png',
   'cafe.webp',
-  'avatar-thumb.webp',
   'icons.svg',
   'image.png',
   'image copy.png',
@@ -56,17 +55,67 @@ async function archiveUnusedAssets() {
   console.log(`[assets] Archived ${moved} unreferenced source assets to ${BACKUP_DIR}`);
 }
 
-/* 2. Generate Custom SS Monogram SVG & Multi-size Favicons + Web Manifest */
-const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect x="2" y="2" width="60" height="60" rx="14" fill="#03050A" stroke="#182235" stroke-width="2"/>
-  <path d="M2 16V8C2 4.686 4.686 2 8 2H16" stroke="#00F0FF" stroke-width="3.2" stroke-linecap="round"/>
-  <path d="M48 62H56C59.314 62 62 59.314 62 56V48" stroke="#7957FF" stroke-width="3.2" stroke-linecap="round"/>
-  <g fill="#F5F7FF">
-    <path d="M27.6 22.8c-1.1-1.3-2.9-2-5.1-2-2.9 0-4.9 1.3-4.9 3.2 0 1.8 1.5 2.6 4.7 3.2l2.1.4c4.7.9 7.1 2.7 7.1 6.3 0 4.3-3.6 7.1-9.1 7.1-4.1 0-7.4-1.4-9.5-3.9l2.9-3c1.5 1.9 3.8 2.9 6.6 2.9 3.1 0 5.1-1.2 5.1-3.1 0-1.7-1.3-2.6-4.5-3.2l-2.2-.4c-4.5-.9-7.1-2.8-7.1-6.2 0-4.2 3.5-7 8.8-7 3.6 0 6.5 1.1 8.4 3.1l-3.3 2.6z"/>
-    <path fill="#00F0FF" d="M46.6 22.8c-1.1-1.3-2.9-2-5.1-2-2.9 0-4.9 1.3-4.9 3.2 0 1.8 1.5 2.6 4.7 3.2l2.1.4c4.7.9 7.1 2.7 7.1 6.3 0 4.3-3.6 7.1-9.1 7.1-4.1 0-7.4-1.4-9.5-3.9l2.9-3c1.5 1.9 3.8 2.9 6.6 2.9 3.1 0 5.1-1.2 5.1-3.1 0-1.7-1.3-2.6-4.5-3.2l-2.2-.4c-4.5-.9-7.1-2.8-7.1-6.2 0-4.2 3.5-7 8.8-7 3.6 0 6.5 1.1 8.4 3.1l-3.3 2.6z"/>
-  </g>
-</svg>
-`;
+/* 2. Restore avatar-thumb.webp & generate photo-based favicons + Web Manifest */
+const AVATAR_SRC = path.join(BACKUP_DIR, 'avatar-thumb.webp');
+const AVATAR_PUBLIC = path.join(PUBLIC_DIR, 'avatar-thumb.webp');
+
+async function restoreAvatarThumb() {
+  if (fs.existsSync(AVATAR_SRC)) {
+    await fsp.copyFile(AVATAR_SRC, AVATAR_PUBLIC);
+    const stat = await fsp.stat(AVATAR_PUBLIC);
+    console.log(`[avatar] Restored avatar-thumb.webp -> ${(stat.size / 1024).toFixed(1)}KB`);
+  }
+}
+
+async function renderAvatarFaviconPng(size) {
+  const srcPath = fs.existsSync(AVATAR_PUBLIC) ? AVATAR_PUBLIC : AVATAR_SRC;
+  const rx = Math.round(size * 0.22);
+  const strokeW = Math.max(1.2, +(size * 0.045).toFixed(2));
+  const inset = +(strokeW / 2).toFixed(2);
+  const inner = +(size - strokeW).toFixed(2);
+  const cornerLen = Math.round(size * 0.24);
+
+  const backdropSvg = Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+      <defs>
+        <radialGradient id="g" cx="50%" cy="35%" r="65%">
+          <stop offset="0%" stop-color="#0C2236"/>
+          <stop offset="100%" stop-color="#050811"/>
+        </radialGradient>
+      </defs>
+      <rect x="${inset}" y="${inset}" width="${inner}" height="${inner}" rx="${rx}" fill="url(#g)"/>
+    </svg>`
+  );
+
+  const maskSvg = Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">
+      <rect x="${inset}" y="${inset}" width="${inner}" height="${inner}" rx="${rx}" fill="#fff"/>
+    </svg>`
+  );
+
+  const frameSvg = Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" fill="none">
+      <rect x="${inset}" y="${inset}" width="${inner}" height="${inner}" rx="${rx}" stroke="#00F0FF" stroke-opacity="0.45" stroke-width="${strokeW}"/>
+      <path d="M${inset} ${cornerLen}V${rx + inset}A${rx} ${rx} 0 0 1 ${rx + inset} ${inset}H${cornerLen}" stroke="#00F0FF" stroke-width="${strokeW * 1.15}" stroke-linecap="round"/>
+      <path d="M${size - cornerLen} ${size - inset}H${size - rx - inset}A${rx} ${rx} 0 0 0 ${size - inset} ${size - rx - inset}V${size - cornerLen}" stroke="#7957FF" stroke-width="${strokeW * 1.15}" stroke-linecap="round"/>
+    </svg>`
+  );
+
+  const portraitBuf = await sharp(srcPath)
+    .extract({ left: 22, top: 0, width: 116, height: 116 })
+    .resize(size, size, { fit: 'cover', position: 'top' })
+    .png()
+    .toBuffer();
+
+  return sharp(backdropSvg)
+    .composite([
+      { input: portraitBuf, blend: 'over' },
+      { input: maskSvg, blend: 'dest-in' },
+      { input: frameSvg, blend: 'over' },
+    ])
+    .png({ compressionLevel: 9 })
+    .toBuffer();
+}
 
 /* Build clean multi-size PNG-backed ICO container (valid in all browsers & Windows) */
 function createIcoFromPngs(entries) {
@@ -96,9 +145,6 @@ function createIcoFromPngs(entries) {
 }
 
 async function generateFavicons() {
-  const svgBuf = Buffer.from(FAVICON_SVG);
-  await fsp.writeFile(path.join(PUBLIC_DIR, 'favicon.svg'), FAVICON_SVG);
-
   const sizes = [
     { name: 'favicon-16x16.png', size: 16 },
     { name: 'favicon-32x32.png', size: 32 },
@@ -108,21 +154,31 @@ async function generateFavicons() {
   ];
 
   const icoEntries = [];
+  let svgIconBase64 = '';
   for (const s of sizes) {
-    const png = await sharp(svgBuf, { density: 400 }).resize(s.size, s.size).png({ compressionLevel: 9 }).toBuffer();
+    const png = await renderAvatarFaviconPng(s.size);
     await fsp.writeFile(path.join(PUBLIC_DIR, s.name), png);
     if (s.size === 16 || s.size === 32) {
       icoEntries.push({ size: s.size, buffer: png });
     }
+    if (s.size === 192) {
+      svgIconBase64 = png.toString('base64');
+    }
     console.log(`[favicon] ${s.name} (${s.size}x${s.size}) -> ${(png.length / 1024).toFixed(1)}KB`);
   }
+
+  const faviconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <image href="data:image/png;base64,${svgIconBase64}" width="192" height="192"/>
+</svg>
+`;
+  await fsp.writeFile(path.join(PUBLIC_DIR, 'favicon.svg'), faviconSvg);
 
   const ico = createIcoFromPngs(icoEntries);
   await fsp.writeFile(path.join(PUBLIC_DIR, 'favicon.ico'), ico);
   console.log(`[favicon] favicon.ico (16+32) -> ${(ico.length / 1024).toFixed(1)}KB`);
 
   const manifest = {
-    name: 'Shivam Sharma | AI/ML & Full-Stack Developer',
+    name: 'Shivam Builds | Shivam Sharma – AI/ML & Full-Stack Developer',
     short_name: 'Shivam Sharma',
     description: 'Portfolio of Shivam Sharma — AI/ML student at Techno Main Salt Lake & Full-Stack Developer.',
     start_url: '/',
@@ -243,6 +299,7 @@ async function generateOgImage() {
 }
 
 await archiveUnusedAssets();
+await restoreAvatarThumb();
 await generateFavicons();
 await generateResponsiveScreenshots();
 await generateOgImage();

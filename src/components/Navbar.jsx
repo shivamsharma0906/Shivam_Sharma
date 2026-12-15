@@ -66,7 +66,7 @@ export default function Navbar() {
     <>
       <header className={`nav-shell${scrolled ? ' scrolled' : ''}`}>
         <div className="nav-inner">
-          {/* Custom SS Monogram & Wordmark */}
+          {/* Avatar Mark & Wordmark */}
           <a
             className="nav-logo"
             href="#hero"
@@ -76,13 +76,15 @@ export default function Navbar() {
               scrollTo('#hero')
             }}
           >
-            <span className="nav-monogram" aria-hidden="true">
-              <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect x="1" y="1" width="30" height="30" rx="6" stroke="currentColor" strokeOpacity="0.24" strokeWidth="1.2" />
-                <path d="M1 7V3C1 1.895 1.895 1 3 1H7" stroke="var(--accent-cyan)" strokeWidth="1.6" strokeLinecap="round" />
-                <path d="M25 31H29C30.105 31 31 30.105 31 29V25" stroke="var(--accent-violet)" strokeWidth="1.6" strokeLinecap="round" />
-                <text x="16" y="20.5" textAnchor="middle" fill="currentColor" fontFamily="'Syne', sans-serif" fontWeight="700" fontSize="13" letterSpacing="-0.5">SS</text>
-              </svg>
+            <span className="nav-avatar" aria-hidden="true">
+              <img
+                src="/avatar-thumb.webp"
+                alt=""
+                width={34}
+                height={34}
+                decoding="async"
+                className="nav-avatar-img"
+              />
             </span>
             <span className="nav-wordmark">
               Shivam<span className="nav-wordmark-dot">.</span>
